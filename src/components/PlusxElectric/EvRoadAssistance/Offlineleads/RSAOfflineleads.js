@@ -41,17 +41,27 @@ const dynamicFilters = [
         type: 'select',
         options: [
             { value: '', label: 'Select Status' },
-            { value: 'CNF', label: 'Booking Confirmed' },
-            // { value: 'A', label: 'Assigned' },
-            // { value: 'ER', label: 'Enroute' },
-            // { value: 'RL', label: 'Charging Van Reached at Location' },
-            // { value: 'CS', label: 'Charging Started' },
-            // { value: 'CC', label: 'Charging Completed' },
-            { value: 'PU', label: 'Completed' },
-            // { value: 'RO', label: 'Charging Van Reached at Office' },
-            // { value: 'C', label: 'Cancelled' },
+            { value: 'confirmed', label: 'Confirmed' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'cancelled', label: 'Cancelled' },
+            { value: 'NC', label: 'Not Converted' }
         ]
     },
+    {
+        name: 'reason_for_non_conversion',
+        label: 'Reason for Non Conversion',
+        type: 'select',
+        options: [
+            { value: '', label: 'Select Reason for Non Conversion' },
+            { value: 'price_concern', label: 'Price Concern' },
+            { value: 'service_not_available', label: 'Service Not Available' },
+            { value: 'customer_not_interested', label: 'Customer Not Interested' },
+            { value: 'customer_unreachable', label: 'Customer Unreachable' },
+            { value: 'customer_will_book_later', label: 'Customer Will Book Later' },
+            { value: 'b2b_leads', label: 'B2B Leads' },
+            { value: 'other', label: 'Other' },
+        ]
+    }
 ];
 const searchTerm = [
     {
@@ -81,14 +91,14 @@ const RSAOfflineleads = () => {
     const [rowOptions, setRowOptions] = useState([10, 25, 50, 100]);
     const [rowSelected, setARowSelected] = useState(10);
     const [showBookingModal, setShowBookingModal] = useState(false);
-    
+
     const handleAddBookingClick = () => {
         setShowBookingModal(true);
     };
-    
+
     const handleBookingCompleted = (completed) => {
         setShowBookingModal(false);
-    
+
         if (completed) {
             navigate('/electric/ev-road-assistance/add-rsa-offline-leads?status=1');
         } else {
@@ -96,7 +106,7 @@ const RSAOfflineleads = () => {
             navigate('/electric/ev-road-assistance/add-rsa-offline-leads?status=0');
         }
     };
-    
+
     const addButtonProps = {
         heading: "Add New Booking",
         link: "/electric/ev-road-assistance/add-rsa-offline-leads",
@@ -308,7 +318,13 @@ const RSAOfflineleads = () => {
                             listData={chargerBookingList}
                             pageHeading="EV Road Assistance Offline Leads"
                             keyMapping={[
-                                { key: 'created_at', label: 'Date & Time', format: (date) => moment(date).format('DD MMM YYYY hh:mm A') },
+                                {
+                                    key: 'booking_date', label: 'Date & Time', format: (date) => {
+                                        return date
+                                            ? moment(date).format('DD MMM YYYY hh:mm A')
+                                            : '-';
+                                    }
+                                },
                                 { key: 'request_id', label: 'Order ID' },
                                 { key: 'name', label: 'Customer Name' },
                                 { key: 'price', label: 'Price', format: (price) => (price ? `${formatIndianNumber(Number(price)?.toFixed(2))} INR` : '0 INR') },

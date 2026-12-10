@@ -318,6 +318,7 @@ const EditOfflineleads = () => {
 
     const [bookingStatus, setBookingStatus] = useState(null);
     const [bookingCompletedDate, setBookingCompletedDate] = useState('');
+    const [bookingDate, setBookingDate] = useState('');
     const [bookingCompletedBy, setBookingCompletedBy] = useState('');
     const [bookingVan, setBookingVan] = useState('');
     const [driverOptions, setDriverOptions] = useState([]);
@@ -900,6 +901,7 @@ const EditOfflineleads = () => {
 
                         setEmailId(booking.email_id || booking.email || '');
                         setBookingCompletedDate(booking.booking_completed_date || '');
+                        setBookingDate(booking.booking_date || '');
 
                         // Country calling code
                         const savedCountryCode = String(booking.country_code || '+91');
@@ -1746,7 +1748,7 @@ const EditOfflineleads = () => {
         appendIfSet('status', status);
 
         // Booking completion status - append only once
-        formData.append(
+        appendIfSet(
             'is_booking_completed',
             isCompletedBooking ? 'Yes' : 'No'
         );
@@ -1774,7 +1776,7 @@ const EditOfflineleads = () => {
                 batteryLevel?.value !== null &&
                 batteryLevel?.value !== ''
             ) {
-                formData.append(
+                appendIfSet(
                     'battery_level',
                     batteryLevel.value === '0%' ? '0' : '1'
                 );
@@ -1783,7 +1785,7 @@ const EditOfflineleads = () => {
             if (jumpStartRequired?.value !== undefined &&
                 jumpStartRequired?.value !== null &&
                 jumpStartRequired?.value !== '') {
-                formData.append(
+                appendIfSet(
                     'jump_start_required',
                     jumpStartRequired.value === 'yes' ? '1' : '0'
                 );
@@ -1800,7 +1802,7 @@ const EditOfflineleads = () => {
                 appendIfSet('mode_of_payment', paymentMode?.value);
 
                 if (paymentMode?.value) {
-                    formData.append('payment_status', 'Paid');
+                    appendIfSet('payment_status', 'Paid');
                 }
 
                 appendIfSet(
@@ -1826,8 +1828,12 @@ const EditOfflineleads = () => {
                     appendIfSet('podId', bookingVan);
                 }
 
+                appendIfSet(
+                    'booking_date',
+                    bookingDate
+                );
                 if (currentBookingStatus === 'PU' && bookingCompletedDate) {
-                    formData.append(
+                    appendIfSet(
                         'booking_completed_date',
                         bookingCompletedDate
                     );
@@ -1837,7 +1843,7 @@ const EditOfflineleads = () => {
                 if (Array.isArray(paymentProof)) {
                     paymentProof.forEach((file) => {
                         if (typeof File !== 'undefined' && file instanceof File) {
-                            formData.append('proof_of_transaction', file);
+                            appendIfSet('proof_of_transaction', file);
                         }
                     });
                 }
@@ -1846,7 +1852,7 @@ const EditOfflineleads = () => {
                 if (isCompletedBooking && Array.isArray(serviceTnC)) {
                     serviceTnC.forEach((file) => {
                         if (typeof File !== 'undefined' && file instanceof File) {
-                            formData.append('service_terms_condition', file);
+                            appendIfSet('service_terms_condition', file);
                         }
                     });
                 }
@@ -2392,6 +2398,39 @@ const EditOfflineleads = () => {
                             </div>
                         </div>
 
+
+                        {/* Booking Date */}
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>
+                                Booking Date
+                            </label>
+
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <input
+                                        type="date"
+                                        className={styles.inputField}
+                                        value={bookingDate}
+                                        max={new Date().toLocaleDateString('en-CA')}
+                                        onChange={(e) => {
+                                            setBookingDate(e.target.value);
+
+                                            setErrors((prev) => ({
+                                                ...prev,
+                                                bookingDate: '',
+                                            }));
+                                        }}
+                                    />
+
+                                    {errors.bookingDate && (
+                                        <p className={styles.error}>
+                                            {errors.bookingDate}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="col-lg-6">
                             <label
                                 className={
@@ -2436,10 +2475,6 @@ const EditOfflineleads = () => {
                                 </div>
                             </div>
                         </div>
-
-                    </div>
-
-                    <div className="row">
 
                         {/* Address */}
 

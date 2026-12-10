@@ -10,6 +10,19 @@ import { AiOutlineClose } from 'react-icons/ai';
 import 'react-toastify/dist/ReactToastify.css';
 import CustomDropdown from '../../../SharedComponent/UI/CustomDropdown/CustomDropdown';
 
+// =====================================================
+// CONSTANTS
+// =====================================================
+
+const ALLOWED_PROOF_TYPES = [
+    'application/pdf',
+    'image/jpeg',
+    'image/jpg',
+    'image/png'
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const reasonForNonConversionOptions = [
     { value: 'price_concern', label: 'Price Concern' },
     { value: 'service_not_available', label: 'Service Not Available' },
@@ -26,27 +39,101 @@ export const reasonForNonConversionFilterOptions = [
 ];
 
 export const findReasonForNonConversionOption = (value) =>
-    reasonForNonConversionOptions.find((option) => option.value === value) || null;
+    reasonForNonConversionOptions.find(
+        (option) => option.value === value
+    ) || null;
 
 export const getReasonForNonConversionLabel = (value) => {
-    if (value === null || value === undefined || value === '') return '';
-    const option = findReasonForNonConversionOption(value);
-    return option?.label || String(value);
+    if (!value) return '';
+
+    return findReasonForNonConversionOption(value)?.label
+        || String(value);
 };
 
-const AddOfflineleads = () => {
-    const location = useLocation();
-    const status = new URLSearchParams(location.search).get("status");
+const leadStatusOptions = [
+    { value: 'NC', label: 'Not Converted' }
+];
 
-    const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
+const bookingStatusOptions = [
+    { value: 'confirmed', label: 'Confirmed' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'NC', label: 'Not Converted' }
+];
+
+const batteryLevelOptions = [
+    { value: '0', label: '0%' },
+    { value: '1', label: 'More than 5%' }
+];
+
+const jumpStartOptions = [
+    { value: '1', label: 'Yes' },
+    { value: '0', label: 'No' }
+];
+
+const paymentModeOptions = [
+    { value: 'cash', label: 'Cash' },
+    { value: 'online', label: 'Online' }
+];
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const isValidLocationUrl = (value) => {
+    try {
+        const url = new URL(value.trim());
+
+        return (
+            url.protocol === 'http:' ||
+            url.protocol === 'https:'
+        );
+    } catch {
+        return false;
+    }
+};
+
+const isValidEmail = (value) =>
+    EMAIL_REGEX.test(String(value || '').trim());
+
+const getLocalFileErrors = (files) =>
+    files.some((file) => !ALLOWED_PROOF_TYPES.includes(file.type));
+
+// =====================================================
+// COMPONENT
+// =====================================================
+
+const AddOfflineleads = () => {
+
+    const location = useLocation();
     const navigate = useNavigate();
 
-    const [errors, setErrors] = useState({});
-    const [loading, setLoading] = useState(false);;
+    const status = new URLSearchParams(location.search).get('status');
 
-    // =========================
-    // Rider Lookup Details
-    // =========================
+    const isBookingCompleted = status === '1';
+
+    const userDetails = JSON.parse(
+        sessionStorage.getItem('userDetails') || 'null'
+    );
+
+    // =====================================================
+    // COMMON STATES
+    // =====================================================
+
+    const [errors, setErrors] = useState({});
+    const [loading, setLoading] = useState(false);
+
+    const clearError = (field) => {
+        setErrors((prev) => ({
+            ...prev,
+            [field]: ''
+        }));
+    };
+
+    // =====================================================
+    // RIDER LOOKUP
+    // =====================================================
+
     const [riderLookupLoading, setRiderLookupLoading] = useState(false);
     const [riderLookupMessage, setRiderLookupMessage] = useState('');
     const [lookupTrigger, setLookupTrigger] = useState('');
@@ -54,327 +141,358 @@ const AddOfflineleads = () => {
     const lastLookupRef = useRef('');
     const lookupRequestRef = useRef(0);
 
-    // =========================
-    // Customer Details
-    // =========================
+    // =====================================================
+    // CUSTOMER DETAILS
+    // =====================================================
+
     const [customerName, setCustomerName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [emailId, setEmailId] = useState('');
+
+    const [countryCode, setCountryCode] = useState('+91');
+
     const [state, setState] = useState(null);
     const [city, setCity] = useState(null);
+
+    const [bookingDate, setBookingDate] = useState('');
     const [locationLink, setLocationLink] = useState('');
     const [address, setAddress] = useState('');
     const [price, setPrice] = useState('');
 
-    // =========================
-    // State Dropdown Options - India
-    // =========================
-    const stateOptions = useMemo(() => {
-        return State.getStatesOfCountry('IN')
-            .map((item) => ({
-                value: item.name,
-                label: item.name,
-                isoCode: item.isoCode,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-    }, []);
-
-    // =========================
-    // City Dropdown Options
-    // Depends on selected state
-    // =========================
-    const cityOptions = useMemo(() => {
-        if (!state?.isoCode) {
-            return [];
-        }
-
-        return City.getCitiesOfState('IN', state.isoCode)
-            .map((item) => ({
-                value: item.name,
-                label: item.name,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-    }, [state]);
-
-    // =========================
-    // Handle State Change
-    // =========================
-    const handleStateChange = (selectedOption) => {
-        setState(selectedOption || null);
-
-        // Reset city whenever state changes
-        setCity(null);
-
-        setErrors((prev) => ({
-            ...prev,
-            state: '',
-            city: '',
-        }));
-    };
-
-    // =========================
-    // Handle City Change
-    // =========================
-    const handleCityChange = (selectedOption) => {
-        setCity(selectedOption || null);
-
-        setErrors((prev) => ({
-            ...prev,
-            city: '',
-        }));
-    };
-
-    // =========================
-    // Vehicle Details
-    // =========================
-    const [vehicleList, setVehicleList] = useState([]);
-    const [vehicleListLoading, setVehicleListLoading] = useState(false);
-    const [vehicleMake, setVehicleMake] = useState(null);
-    const [vehicleModel, setVehicleModel] = useState(null);
-    const [batteryLevel, setBatteryLevel] = useState(null);
-    const [jumpStartRequired, setJumpStartRequired] = useState(null);
-
-    // =========================
-    // Payment Details
-    // =========================
-    const [paymentMode, setPaymentMode] = useState(null);
-    const [paymentProof, setPaymentProof] = useState([]);
-    const [serviceTnC, setserviceTnC] = useState([]);
-
-    const handleGalleryChange = (event) => {
-        const selectedFiles = Array.from(event.target.files);
-        // const validFiles = selectedFiles.filter(file => file.type.startsWith('image/'));
-        const validFiles = selectedFiles.filter(file => ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type));
-
-        if (validFiles.length !== selectedFiles.length) {
-            toast.error("Invalid file. Only .jpg, .jpeg, .png allowed.");
-            return;
-        }
-        setPaymentProof((prevFiles) => [...prevFiles, ...validFiles]);
-    };
-
-    const handleRemoveGalleryImage = (index) => {
-        setPaymentProof((prevFiles) => prevFiles.filter((_, i) => i !== index));
-    };
-
-    const handleGalleryChange2 = (event) => {
-        const selectedFiles = Array.from(event.target.files);
-        // const validFiles = selectedFiles.filter(file => file.type.startsWith('image/'));
-        const validFiles = selectedFiles.filter(file => ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type));
-
-        if (validFiles.length !== selectedFiles.length) {
-            toast.error("Invalid file. Only .jpg, .jpeg, .png allowed.");
-            return;
-        }
-        setserviceTnC((prevFiles) => [...prevFiles, ...validFiles]);
-    };
-
-    const handleRemoveGalleryImage2 = (index) => {
-        setserviceTnC((prevFiles) => prevFiles.filter((_, i) => i !== index));
-    };
-
-    // =========================
-    // Booking Details
-    // =========================
-
-    // Lead Details are displayed only when the URL contains status=0.
-    const leadStatusOptions = [
-        { value: 'CNF', label: 'Confirmed' },
-        { value: 'NC', label: 'Not Converted' },
-        { value: 'PU', label: 'Completed' },
-        { value: 'C', label: 'Cancelled' },
-    ];
-    const incompleteBookingStatusValues = ['NC'];
-    const defaultIncompleteBookingStatus =
-        leadStatusOptions.find((option) => option.value === 'NC') || null;
-    const [leadStatus, setLeadStatus] = useState(
-        status === '0' ? leadStatusOptions[1] : null
-    );
-    const [bookingStatus, setBookingStatus] = useState(status == 1 ? null : defaultIncompleteBookingStatus);
-    const [bookingCompletedDate, setBookingCompletedDate] = useState('');
-    const [bookingCompletedBy, setBookingCompletedBy] = useState('');
-    const [bookingVan, setBookingVan] = useState('');
-    const [driverOptions, setDriverOptions] = useState([]);
-    const [VanOptions, setVanOptions] = useState([]);
-    const [driverListLoading, setDriverListLoading] = useState(false);
-    const [vanListLoading, setVanListLoading] = useState(false);
-    const [reasonForNonConversion, setReasonForNonConversion] = useState(null);
-    const [leadRemarks, setLeadRemarks] = useState('');
-
-    // =========================
-    // Fetch Van List
-    // =========================
-    useEffect(() => {
-        if (!userDetails?.access_token) return;
-
-        setVanListLoading(true);
-
-        postRequestWithToken(
-            'all-rsa-van-list',
-            {
-                email: userDetails?.email,
-                userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance',
-            },
-            (response) => {
-                if (
-                    response?.code === 200 &&
-                    response?.status === 1
-                ) {
-                    const options = (response?.data || []).map(
-                        (driver) => ({
-                            value: driver.value,
-                            label: driver.label,
-                        })
-                    );
-
-                    setVanOptions(options);
-                } else {
-                    toast.error(
-                        response?.message?.[0] ||
-                        'Unable to fetch vans.'
-                    );
-                }
-
-                setVanListLoading(false);
-            }
-        );
-    }, [userDetails?.access_token]);
-
-    // =========================
-    // Fetch Driver List
-    // =========================
-    useEffect(() => {
-        if (!userDetails?.access_token) return;
-
-        setDriverListLoading(true);
-
-        postRequestWithToken(
-            'all-rsa-list',
-            {
-                email: userDetails?.email,
-                userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance',
-            },
-            (response) => {
-                if (
-                    response?.code === 200 &&
-                    response?.status === 1
-                ) {
-                    const options = (response?.data || []).map(
-                        (driver) => ({
-                            value: driver.rsa_name,
-                            label: driver.rsa_name,
-                            rsa_id: driver.rsa_id,
-                        })
-                    );
-
-                    setDriverOptions(options);
-                } else {
-                    toast.error(
-                        response?.message?.[0] ||
-                        'Unable to fetch drivers.'
-                    );
-                }
-
-                setDriverListLoading(false);
-            }
-        );
-    }, [userDetails?.access_token]);
-
-    // =========================================================
+    // =====================================================
     // COUNTRY CODE OPTIONS
-    // =========================================================
-    const [countryCode, setCountryCode] = useState("+91");
+    // =====================================================
+
     const countryCodeOptions = useMemo(() => {
+
         const displayNames = new Intl.DisplayNames(
-            ["en"],
-            {
-                type: "region",
-            }
+            ['en'],
+            { type: 'region' }
         );
 
         return getCountries()
             .map((country) => {
+
                 let countryName = country;
 
                 try {
                     countryName =
                         displayNames.of(country) || country;
-                } catch (error) {
+                } catch {
                     countryName = country;
                 }
 
-                let callingCode = "";
-
                 try {
-                    callingCode =
+                    const callingCode =
                         `+${getCountryCallingCode(country)}`;
-                } catch (error) {
-                    console.error(
-                        `Unable to get calling code for ${country}`,
-                        error
-                    );
 
+                    return {
+                        value: callingCode,
+                        label: `${countryName} (${callingCode})`,
+                        countryName,
+                        country
+                    };
+                } catch {
                     return null;
                 }
-
-                return {
-                    value: callingCode,
-                    label: `${countryName} (${callingCode})`,
-                    countryName,
-                    country,
-                };
             })
             .filter(Boolean)
             .sort((a, b) =>
-                a.countryName.localeCompare(
-                    b.countryName
-                )
+                a.countryName.localeCompare(b.countryName)
             );
-    }, []);
 
-    // =========================================================
-    // SELECTED COUNTRY CODE
-    // =========================================================
+    }, []);
 
     const selectedCountryCode =
         countryCodeOptions.find(
-            (option) =>
-                option.value === countryCode
+            (option) => option.value === countryCode
         ) || null;
 
-    // =========================================================
-    // COUNTRY CODE CHANGE
-    // =========================================================
+    const handleCountryCodeChange = (selectedOption) => {
 
-    const handleCountryCodeChange = (
-        selectedOption
-    ) => {
-        let selectedValue = "";
+        setCountryCode(selectedOption?.value || '');
 
-        if (
-            selectedOption &&
-            typeof selectedOption === "object"
-        ) {
-            selectedValue =
-                selectedOption?.value || "";
-        } else {
-            selectedValue =
-                selectedOption || "";
+        clearError('countryCode');
+
+        // Allow lookup with the newly selected country code.
+        lastLookupRef.current = '';
+
+        if (phoneNumber.length === 10) {
+            setLookupTrigger('mobile');
+        }
+    };
+
+    // =====================================================
+    // STATE OPTIONS
+    // =====================================================
+
+    const stateOptions = useMemo(() => {
+
+        return State.getStatesOfCountry('IN')
+            .map((item) => ({
+                value: item.name,
+                label: item.name,
+                isoCode: item.isoCode
+            }))
+            .sort((a, b) =>
+                a.label.localeCompare(b.label)
+            );
+
+    }, []);
+
+    // =====================================================
+    // CITY OPTIONS
+    // =====================================================
+
+    const cityOptions = useMemo(() => {
+
+        if (!state?.isoCode) return [];
+
+        return City.getCitiesOfState(
+            'IN',
+            state.isoCode
+        )
+            .map((item) => ({
+                value: item.name,
+                label: item.name
+            }))
+            .sort((a, b) =>
+                a.label.localeCompare(b.label)
+            );
+
+    }, [state]);
+
+    const handleStateChange = (selectedOption) => {
+
+        setState(selectedOption || null);
+        setCity(null);
+
+        setErrors((prev) => ({
+            ...prev,
+            state: '',
+            city: ''
+        }));
+    };
+
+    const handleCityChange = (selectedOption) => {
+
+        setCity(selectedOption || null);
+
+        clearError('city');
+    };
+
+    // =====================================================
+    // VEHICLE DETAILS
+    // =====================================================
+
+    const [vehicleList, setVehicleList] = useState([]);
+    const [vehicleListLoading, setVehicleListLoading] = useState(false);
+
+    const [vehicleMake, setVehicleMake] = useState(null);
+    const [vehicleModel, setVehicleModel] = useState(null);
+
+    const [batteryLevel, setBatteryLevel] = useState(null);
+    const [jumpStartRequired, setJumpStartRequired] = useState(null);
+
+    // =====================================================
+    // PAYMENT DETAILS
+    // =====================================================
+
+    const [paymentMode, setPaymentMode] = useState(null);
+
+    const [paymentProof, setPaymentProof] = useState([]);
+    const [serviceTnC, setServiceTnC] = useState([]);
+
+    // =====================================================
+    // FILE HANDLERS
+    // =====================================================
+
+    const handleGalleryChange = (event) => {
+
+        const selectedFiles = Array.from(
+            event.target.files || []
+        );
+
+        if (getLocalFileErrors(selectedFiles)) {
+            toast.error(
+                'Please upload only PDF, JPG, JPEG or PNG files.'
+            );
+
+            event.target.value = '';
+            return;
         }
 
-        setCountryCode(selectedValue);
+        setPaymentProof((prev) => [
+            ...prev,
+            ...selectedFiles
+        ]);
 
-        if (selectedValue) {
+        clearError('paymentProof');
+
+        event.target.value = '';
+    };
+
+    const handleRemoveGalleryImage = (index) => {
+
+        setPaymentProof((prev) =>
+            prev.filter((_, i) => i !== index)
+        );
+    };
+
+    const handleGalleryChange2 = (event) => {
+
+        const selectedFiles = Array.from(
+            event.target.files || []
+        );
+
+        if (getLocalFileErrors(selectedFiles)) {
+            toast.error(
+                'Please upload only PDF, JPG, JPEG or PNG files.'
+            );
+
+            event.target.value = '';
+            return;
+        }
+
+        setServiceTnC((prev) => [
+            ...prev,
+            ...selectedFiles
+        ]);
+
+        clearError('serviceTnC');
+
+        event.target.value = '';
+    };
+
+    const handleRemoveGalleryImage2 = (index) => {
+
+        setServiceTnC((prev) =>
+            prev.filter((_, i) => i !== index)
+        );
+    };
+
+    // =====================================================
+    // BOOKING DETAILS
+    // =====================================================
+
+    const defaultIncompleteBookingStatus = leadStatusOptions[0];
+
+    const [leadStatus, setLeadStatus] = useState(
+        !isBookingCompleted
+            ? defaultIncompleteBookingStatus
+            : null
+    );
+
+    const [bookingStatus, setBookingStatus] = useState(
+        !isBookingCompleted
+            ? defaultIncompleteBookingStatus
+            : null
+    );
+
+    const [bookingCompletedDate, setBookingCompletedDate] = useState('');
+
+    const [bookingCompletedBy, setBookingCompletedBy] = useState('');
+
+    const [bookingVan, setBookingVan] = useState('');
+
+    const [driverOptions, setDriverOptions] = useState([]);
+    const [VanOptions, setVanOptions] = useState([]);
+
+    const [driverListLoading, setDriverListLoading] = useState(false);
+    const [vanListLoading, setVanListLoading] = useState(false);
+
+    const [reasonForNonConversion, setReasonForNonConversion] = useState(null);
+    const [leadRemarks, setLeadRemarks] = useState('');
+
+    const [cancellationRemarks, setCancellationRemarks] = useState('');
+
+    // =====================================================
+    // CONDITIONAL FIELDS
+    // =====================================================
+
+    const showVanField =
+        isBookingCompleted ||
+        bookingStatus?.value === 'completed';
+
+    const showServiceTnC =
+        !isBookingCompleted
+            ? bookingStatus?.value === 'completed'
+            : bookingStatus?.value !== 'cancelled';
+
+    const showPaymentSection =
+        bookingStatus?.value !== 'cancelled';
+
+    const showCancellationRemarks =
+        bookingStatus?.value === 'cancelled';
+
+    const showBookingCompletedDate =
+        bookingStatus?.value === 'completed';
+
+    // =====================================================
+    // BOOKING STATUS CHANGE
+    // =====================================================
+
+    const handleBookingStatusChange = (selectedOption) => {
+
+        setBookingStatus(selectedOption || null);
+
+        clearError('bookingStatus');
+
+        if (selectedOption?.value !== 'completed') {
+            setBookingCompletedDate('');
+            clearError('bookingCompletedDate');
+        }
+
+        if (selectedOption?.value !== 'cancelled') {
+            setCancellationRemarks('');
+            clearError('cancellationRemarks');
+        }
+
+        if (selectedOption?.value === 'cancelled') {
+
+            setBookingCompletedBy('');
+            setPaymentMode(null);
+            setPaymentProof([]);
+            setServiceTnC([]);
+
             setErrors((prev) => ({
                 ...prev,
-                countryCode: "",
+                bookingCompletedBy: '',
+                paymentMode: '',
+                paymentProof: '',
+                serviceTnC: '',
+                bookingCompletedDate: ''
+            }));
+        }
+
+        if (
+            !(
+                isBookingCompleted ||
+                selectedOption?.value === 'completed'
+            )
+        ) {
+            setBookingVan('');
+            clearError('bookingVan');
+        }
+
+        if (selectedOption?.value !== 'NC') {
+            setReasonForNonConversion(null);
+            setLeadRemarks('');
+
+            setErrors((prev) => ({
+                ...prev,
+                reasonForNonConversion: '',
+                leadRemarks: ''
             }));
         }
     };
 
+    // =====================================================
+    // RIDER LOOKUP - APPLY DETAILS
+    // =====================================================
+
     const applyRiderDetails = (rider) => {
+
         if (!rider) return;
 
         if (rider.customer_name) {
@@ -382,15 +500,17 @@ const AddOfflineleads = () => {
         }
 
         if (rider.mobile_no) {
-            const digits = String(rider.mobile_no).replace(/\D/g, '');
 
-            // Remove the country calling code if the API returns it
-            // as part of the mobile number.
-            const callingCode = String(rider.country_code || countryCode)
+            const digits = String(rider.mobile_no)
                 .replace(/\D/g, '');
 
+            const callingCode = String(
+                rider.country_code || countryCode
+            ).replace(/\D/g, '');
+
             const localNumber =
-                digits.length > 10 && digits.startsWith(callingCode)
+                digits.length > 10 &&
+                    digits.startsWith(callingCode)
                     ? digits.slice(callingCode.length)
                     : digits;
 
@@ -402,8 +522,14 @@ const AddOfflineleads = () => {
         }
 
         if (rider.country_code) {
+
+            const normalizedCode =
+                String(rider.country_code).startsWith('+')
+                    ? rider.country_code
+                    : `+${rider.country_code}`;
+
             const matchedCode = countryCodeOptions.find(
-                (option) => option.value === rider.country_code
+                (option) => option.value === normalizedCode
             );
 
             if (matchedCode) {
@@ -411,19 +537,39 @@ const AddOfflineleads = () => {
             }
         }
 
-        // Your current state dropdown contains Indian states only.
-        // Autofill only when the returned emirates value matches
-        // an existing dropdown option.
-        if (rider.emirates) {
+        // Autofill Indian state and city when available.
+        if (rider.state) {
+
             const matchedState = stateOptions.find(
                 (option) =>
                     option.label.toLowerCase() ===
-                    String(rider.emirates).trim().toLowerCase()
+                    String(rider.state).trim().toLowerCase()
             );
 
             if (matchedState) {
+
                 setState(matchedState);
-                setCity(null);
+
+                if (rider.city) {
+
+                    const matchedCity = City.getCitiesOfState(
+                        'IN',
+                        matchedState.isoCode
+                    ).find(
+                        (item) =>
+                            item.name.toLowerCase() ===
+                            String(rider.city).trim().toLowerCase()
+                    );
+
+                    setCity(
+                        matchedCity
+                            ? {
+                                value: matchedCity.name,
+                                label: matchedCity.name
+                            }
+                            : null
+                    );
+                }
             }
         }
 
@@ -433,11 +579,16 @@ const AddOfflineleads = () => {
             phoneNumber: '',
             emailId: '',
             state: '',
-            city: '',
+            city: ''
         }));
     };
 
+    // =====================================================
+    // RIDER LOOKUP API
+    // =====================================================
+
     useEffect(() => {
+
         let timer;
 
         const lookupValue =
@@ -445,11 +596,8 @@ const AddOfflineleads = () => {
                 ? phoneNumber.trim()
                 : emailId.trim();
 
-        if (!lookupTrigger || !lookupValue) {
-            return;
-        }
+        if (!lookupTrigger || !lookupValue) return;
 
-        // Mobile lookup requires exactly 10 digits.
         if (
             lookupTrigger === 'mobile' &&
             !/^\d{10}$/.test(lookupValue)
@@ -458,33 +606,35 @@ const AddOfflineleads = () => {
             return;
         }
 
-        // Email lookup requires a complete, valid email address.
         if (
             lookupTrigger === 'email' &&
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lookupValue)
+            !isValidEmail(lookupValue)
         ) {
             setRiderLookupMessage('');
             return;
         }
 
-        const lookupKey = `${lookupTrigger}:${lookupValue.toLowerCase()}`;
+        const lookupKey =
+            `${lookupTrigger}:${countryCode}:${lookupValue.toLowerCase()}`;
 
-        if (lastLookupRef.current === lookupKey) {
-            return;
-        }
+        if (lastLookupRef.current === lookupKey) return;
 
         timer = setTimeout(() => {
+
             lastLookupRef.current = lookupKey;
 
             const requestId = ++lookupRequestRef.current;
 
             setRiderLookupLoading(true);
-            setRiderLookupMessage('Checking existing rider...');
+
+            setRiderLookupMessage(
+                'Checking existing rider...'
+            );
 
             const payload = {
                 userId: userDetails?.user_id,
                 email: userDetails?.email,
-                country_code: countryCode,
+                country_code: countryCode
             };
 
             if (lookupTrigger === 'mobile') {
@@ -497,32 +647,36 @@ const AddOfflineleads = () => {
                 'ev-road-assistance-offline-rider-lookup',
                 payload,
                 (response) => {
-                    // Ignore an older response if a newer lookup started.
-                    if (requestId !== lookupRequestRef.current) {
-                        return;
-                    }
+
+                    if (
+                        requestId !== lookupRequestRef.current
+                    ) return;
 
                     setRiderLookupLoading(false);
 
                     if (
                         response?.code === 200 &&
-                        response?.found === 1 &&
+                        Number(response?.found) === 1 &&
                         response?.data
                     ) {
+
                         applyRiderDetails(response.data);
 
                         setRiderLookupMessage(
                             'Existing rider found. Details autofilled.'
                         );
+
                     } else if (
                         response?.code === 200 &&
-                        response?.found === 0
+                        Number(response?.found) === 0
                     ) {
+
                         setRiderLookupMessage(
                             'No existing rider found. Enter new rider details.'
                         );
+
                     } else {
-                        // Allow retrying if the API returns an error.
+
                         lastLookupRef.current = '';
 
                         setRiderLookupMessage(
@@ -533,9 +687,11 @@ const AddOfflineleads = () => {
                     }
                 }
             );
+
         }, 500);
 
         return () => clearTimeout(timer);
+
     }, [
         lookupTrigger,
         phoneNumber,
@@ -544,52 +700,19 @@ const AddOfflineleads = () => {
         countryCodeOptions,
         stateOptions,
         userDetails?.user_id,
-        userDetails?.email,
+        userDetails?.email
     ]);
 
-    // =========================
-    // Dropdown Options
-    // =========================
-    const batteryLevelOptions = [
-        { value: '0%', label: '0%' },
-        { value: 'more_than_5%', label: 'More than 5%' },
-    ];
+    // =====================================================
+    // NORMALIZE VEHICLE API DATA
+    // =====================================================
 
-    const jumpStartOptions = [
-        { value: 'yes', label: 'Yes' },
-        { value: 'no', label: 'No' },
-    ];
-
-    const paymentModeOptions = [
-        { value: 'cash', label: 'Cash' },
-        { value: 'online', label: 'Online' },
-    ];
-
-    const bookingStatusOptions = useMemo(() => {
-        if (status === '0') {
-            return [
-                { value: 'confirmed', label: 'Confirmed' }
-            ];
-        }
-
-        return [
-            { value: 'confirmed', label: 'Confirmed' },
-            { value: 'completed', label: 'Completed' }
-        ];
-    }, [status]);
-
-    // =========================
-    // Normalize Vehicle API Data
-    // Supports:
-    // [{ make: 'Tata', model: 'Nexon EV' }]
-    // [{ make: 'Tata', models: ['Nexon EV'] }]
-    // [{ make: 'Tata', models: [{ model: 'Nexon EV' }] }]
-    // =========================
     const normalizeVehicleData = (responseData) => {
+
         let rows = responseData;
 
-        // Handle common nested response structures.
         if (!Array.isArray(rows)) {
+
             rows =
                 rows?.vehicles ||
                 rows?.vehicleList ||
@@ -598,39 +721,36 @@ const AddOfflineleads = () => {
                 [];
         }
 
-        if (!Array.isArray(rows)) {
-            return [];
-        }
+        if (!Array.isArray(rows)) return [];
 
         const normalized = [];
 
         rows.forEach((item) => {
-            if (!item || typeof item !== 'object') {
-                return;
-            }
+
+            if (!item || typeof item !== 'object') return;
 
             const make = String(
                 item.make ?? item.value ?? ''
             ).trim();
 
-            if (!make) {
-                return;
-            }
+            if (!make) return;
 
-            // Response contains a flat make/model row.
-            if (item.model != null && !Array.isArray(item.models)) {
+            if (
+                item.model != null &&
+                !Array.isArray(item.models)
+            ) {
+
                 const model = String(item.model).trim();
 
-                if (model) {
-                    normalized.push({ make, model });
-                }
+                if (model) normalized.push({ make, model });
 
                 return;
             }
 
-            // Response contains a make with a models array.
             if (Array.isArray(item.models)) {
+
                 item.models.forEach((modelItem) => {
+
                     const model =
                         typeof modelItem === 'string'
                             ? modelItem.trim()
@@ -649,15 +769,15 @@ const AddOfflineleads = () => {
                 return;
             }
 
-            // Handle a make-only item if returned by the API.
             normalized.push({ make, model: '' });
         });
 
-        // Remove duplicate make/model combinations.
         const unique = new Map();
 
         normalized.forEach(({ make, model }) => {
-            const key = `${make.toLowerCase()}::${model.toLowerCase()}`;
+
+            const key =
+                `${make.toLowerCase()}::${model.toLowerCase()}`;
 
             if (!unique.has(key)) {
                 unique.set(key, { make, model });
@@ -667,13 +787,13 @@ const AddOfflineleads = () => {
         return Array.from(unique.values());
     };
 
-    // =========================
-    // Fetch Vehicle Makes/Models
-    // =========================
+    // =====================================================
+    // FETCH VEHICLE LIST
+    // =====================================================
+
     useEffect(() => {
-        if (!userDetails?.access_token) {
-            return;
-        }
+
+        if (!userDetails?.access_token) return;
 
         setVehicleListLoading(true);
 
@@ -684,39 +804,44 @@ const AddOfflineleads = () => {
                 userId: userDetails?.user_id
             },
             (response) => {
+
                 if (
                     response?.code === 200 ||
                     response?.status === 1
                 ) {
-                    const responseData = response?.data ?? [];
 
                     const normalizedVehicles =
-                        normalizeVehicleData(responseData);
+                        normalizeVehicleData(response?.data ?? []);
 
                     setVehicleList(normalizedVehicles);
 
-                    if (normalizedVehicles.length === 0) {
+                    if (!normalizedVehicles.length) {
                         toast.error(
                             'No vehicle makes or models were returned by the API.'
                         );
                     }
+
                 } else {
+
                     toast.error(
                         response?.message?.[0] ||
                         response?.message ||
-                        'Unable to fetch vehicle makes and models.'
+                        'Unable to fetch vehicle list.'
                     );
                 }
 
                 setVehicleListLoading(false);
             }
         );
+
     }, [userDetails?.access_token]);
 
-    // =========================
-    // Vehicle Make Dropdown
-    // =========================
+    // =====================================================
+    // VEHICLE MAKE OPTIONS
+    // =====================================================
+
     const vehicleMakeOptions = useMemo(() => {
+
         const uniqueMakes = [
             ...new Set(
                 vehicleList
@@ -731,16 +856,16 @@ const AddOfflineleads = () => {
                 value: make,
                 label: make
             }));
+
     }, [vehicleList]);
 
-    // =========================
-    // Vehicle Model Dropdown
-    // Filter models by selected make.
-    // =========================
+    // =====================================================
+    // VEHICLE MODEL OPTIONS
+    // =====================================================
+
     const vehicleModelOptions = useMemo(() => {
-        if (!vehicleMake?.value) {
-            return [];
-        }
+
+        if (!vehicleMake?.value) return [];
 
         const uniqueModels = [
             ...new Set(
@@ -760,12 +885,12 @@ const AddOfflineleads = () => {
                 value: model,
                 label: model
             }));
+
     }, [vehicleList, vehicleMake]);
 
     const handleVehicleMakeChange = (selectedOption) => {
-        setVehicleMake(selectedOption || null);
 
-        // Reset the model when its make changes.
+        setVehicleMake(selectedOption || null);
         setVehicleModel(null);
 
         setErrors((prev) => ({
@@ -776,178 +901,369 @@ const AddOfflineleads = () => {
     };
 
     const handleVehicleModelChange = (selectedOption) => {
+
         setVehicleModel(selectedOption || null);
 
-        setErrors((prev) => ({
-            ...prev,
-            vehicleModel: ''
-        }));
+        clearError('vehicleModel');
     };
 
+    // =====================================================
+    // FETCH DRIVER LIST
+    // =====================================================
 
-    // =========================
-    // Validation
-    // =========================
+    useEffect(() => {
+
+        if (!userDetails?.access_token) return;
+
+        setDriverListLoading(true);
+
+        postRequestWithToken(
+            'all-rsa-list',
+            {
+                email: userDetails?.email,
+                userId: userDetails?.user_id,
+                service_type: 'EV Roadside Assistance'
+            },
+            (response) => {
+
+                if (
+                    response?.code === 200 &&
+                    response?.status === 1
+                ) {
+
+                    const options = (
+                        response?.data || []
+                    ).map((driver) => ({
+                        value: driver.rsa_name,
+                        label: driver.rsa_name,
+                        rsa_id: driver.rsa_id
+                    }));
+
+                    setDriverOptions(options);
+
+                } else {
+
+                    toast.error(
+                        response?.message?.[0] ||
+                        'Unable to fetch drivers.'
+                    );
+                }
+
+                setDriverListLoading(false);
+            }
+        );
+
+    }, [userDetails?.access_token]);
+
+    // =====================================================
+    // FETCH VAN LIST
+    // =====================================================
+
+    useEffect(() => {
+
+        if (!userDetails?.access_token) return;
+
+        setVanListLoading(true);
+
+        postRequestWithToken(
+            'all-rsa-van-list',
+            {
+                email: userDetails?.email,
+                userId: userDetails?.user_id,
+                service_type: 'EV Roadside Assistance'
+            },
+            (response) => {
+
+                if (
+                    response?.code === 200 &&
+                    response?.status === 1
+                ) {
+
+                    const options = (
+                        response?.data || []
+                    ).map((van) => {
+
+                        const value =
+                            van.pod_id ?? van.value;
+
+                        const label =
+                            van.pod_name ?? van.label;
+
+                        return {
+                            value,
+                            label: label || value
+                        };
+                    });
+
+                    setVanOptions(options);
+
+                } else {
+
+                    toast.error(
+                        response?.message?.[0] ||
+                        'Unable to fetch vans.'
+                    );
+                }
+
+                setVanListLoading(false);
+            }
+        );
+
+    }, [userDetails?.access_token]);
+
+    // =====================================================
+    // VALIDATION
+    // =====================================================
+
     const validateForm = () => {
+
         const newErrors = {};
 
-        // =========================================
-        // STATUS = 0
-        // Either Phone Number OR Email is required
-        // All other fields are optional
-        // =========================================
-        if (status === '0') {
+        const hasPhone = phoneNumber.trim() !== '';
+        const hasEmail = emailId.trim() !== '';
 
-            const hasPhone = phoneNumber.trim() !== '';
-            const hasEmail = emailId.trim() !== '';
+        // =================================================
+        // INCOMPLETE LEAD
+        // STATUS = 0
+        // =================================================
+
+        if (!isBookingCompleted) {
 
             if (!hasPhone && !hasEmail) {
-                newErrors.phoneNumber = 'Please enter either Phone Number or Email ID.';
-                newErrors.emailId = 'Please enter either Phone Number or Email ID.';
+
+                newErrors.phoneNumber =
+                    'Please enter either Phone Number or Email ID.';
+
+                newErrors.emailId =
+                    'Please enter either Phone Number or Email ID.';
             }
 
             if (!leadStatus?.value) {
-                newErrors.leadStatus = 'Lead Status is required.';
+                newErrors.leadStatus =
+                    'Lead Status is required.';
             }
 
-            if (leadStatus?.value === 'NC' && !reasonForNonConversion?.value) {
-                newErrors.reasonForNonConversion = 'Reason for Non-Conversion is required when Lead Status is Not Converted.';
+            if (
+                leadStatus?.value === 'NC' &&
+                !reasonForNonConversion?.value
+            ) {
+                newErrors.reasonForNonConversion =
+                    'Reason for Non-Conversion is required.';
             }
 
-            if (reasonForNonConversion?.value == ' other' && !leadRemarks.trim()) {
-                newErrors.leadRemarks = 'Remarks / Notes are required.';
+            if (
+                reasonForNonConversion?.value === 'other' &&
+                !leadRemarks.trim()
+            ) {
+                newErrors.leadRemarks =
+                    'Remarks / Notes are required.';
             }
 
-            // Validate phone only if entered
-            if (hasPhone && !/^[0-9]{10}$/.test(phoneNumber)) {
-                newErrors.phoneNumber = 'Please enter a valid 10 digit phone number.';
+            if (
+                hasPhone &&
+                !/^\d{10}$/.test(phoneNumber)
+            ) {
+                newErrors.phoneNumber =
+                    'Please enter a valid 10 digit phone number.';
             }
 
-            // Validate email only if entered
             if (
                 hasEmail &&
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailId)
+                !isValidEmail(emailId)
             ) {
-                newErrors.emailId = 'Please enter a valid email ID.';
+                newErrors.emailId =
+                    'Please enter a valid email ID.';
             }
 
-        } else {
-
-            // =========================================
-            // STATUS = 1
-            // Existing validation remains unchanged
-            // =========================================
-
-            if (!customerName.trim()) {
-                newErrors.customerName = 'Customer Name is required.';
-            }
-
-            if (!phoneNumber.trim()) {
-                newErrors.phoneNumber = 'Phone Number is required.';
-            } else if (!/^[0-9]{10}$/.test(phoneNumber)) {
-                newErrors.phoneNumber = 'Please enter a valid 10 digit phone number.';
-            }
-
-            if (!emailId.trim()) {
-                newErrors.emailId = 'Email ID is required.';
-            } else if (
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailId)
+            if (
+                locationLink.trim() &&
+                !isValidLocationUrl(locationLink)
             ) {
-                newErrors.emailId = 'Please enter a valid email ID.';
+                newErrors.locationLink =
+                    'Please enter a valid URL.';
             }
 
-            if (!state?.value) {
-                newErrors.state = 'State is required.';
-            }
+            setErrors(newErrors);
 
-            if (!city?.value) {
-                newErrors.city = 'City is required.';
-            }
+            return Object.keys(newErrors).length === 0;
+        }
 
-            if (!locationLink.trim()) {
-                newErrors.locationLink = 'Location Link is required.';
-            }
+        // =================================================
+        // COMPLETED BOOKING
+        // STATUS = 1
+        // =================================================
 
-            if (!address.trim()) {
-                newErrors.address = 'Address is required.';
-            }
+        if (!customerName.trim()) {
+            newErrors.customerName =
+                'Customer Name is required.';
+        }
 
-            if (!price.trim()) {
-                newErrors.price = 'Price including GST is required.';
-            }
+        if (!phoneNumber.trim()) {
 
-            if (!vehicleMake?.value) {
-                newErrors.vehicleMake = 'Vehicle Make is required.';
-            }
+            newErrors.phoneNumber =
+                'Phone Number is required.';
 
-            if (!vehicleModel?.value) {
-                newErrors.vehicleModel = 'Vehicle Model is required.';
-            }
+        } else if (!/^\d{10}$/.test(phoneNumber)) {
 
-            if (!batteryLevel?.value) {
-                newErrors.batteryLevel = 'Battery Level is required.';
-            }
+            newErrors.phoneNumber =
+                'Please enter a valid 10 digit phone number.';
+        }
 
-            if (!jumpStartRequired?.value) {
-                newErrors.jumpStartRequired = 'Jump Start Required is required.';
+        if (!emailId.trim()) {
+
+            newErrors.emailId =
+                'Email ID is required.';
+
+        } else if (!isValidEmail(emailId)) {
+
+            newErrors.emailId =
+                'Please enter a valid email ID.';
+        }
+
+        if (!state?.value) {
+            newErrors.state = 'State is required.';
+        }
+
+        if (!city?.value) {
+            newErrors.city = 'City is required.';
+        }
+
+        if (!bookingDate) {
+            newErrors.bookingDate = 'Booking Date is required.';
+        }
+
+        if (!locationLink.trim()) {
+
+            newErrors.locationLink =
+                'Location Link is required.';
+
+        } else if (!isValidLocationUrl(locationLink)) {
+
+            newErrors.locationLink =
+                'Please enter a valid URL.';
+        }
+
+        if (!address.trim()) {
+            newErrors.address = 'Address is required.';
+        }
+
+        if (!price.trim()) {
+            newErrors.price = 'Price including GST is required.';
+        }
+
+        if (!vehicleMake?.value) {
+            newErrors.vehicleMake = 'Vehicle Make is required.';
+        }
+
+        if (!vehicleModel?.value) {
+            newErrors.vehicleModel = 'Vehicle Model is required.';
+        }
+
+        if (!batteryLevel?.value && batteryLevel?.value !== '0') {
+            newErrors.batteryLevel = 'Battery Level is required.';
+        }
+
+        if (
+            !jumpStartRequired?.value &&
+            jumpStartRequired?.value !== '0'
+        ) {
+            newErrors.jumpStartRequired =
+                'Jump Start Required is required.';
+        }
+
+        if (!bookingStatus?.value) {
+            newErrors.bookingStatus = 'Booking Status is required.';
+        }
+
+        // =================================================
+        // CANCELLATION VALIDATION
+        // =================================================
+
+        if (bookingStatus?.value === 'cancelled') {
+
+            if (!cancellationRemarks.trim()) {
+                newErrors.cancellationRemarks =
+                    'Cancellation Remarks are required.';
             }
+        }
+
+        // =================================================
+        // NON-CANCELLED BOOKING VALIDATION
+        // =================================================
+
+        if (bookingStatus?.value !== 'cancelled') {
 
             if (!paymentMode?.value) {
-                newErrors.paymentMode = 'Mode of Payment is required.';
-            }
-
-            if (paymentMode?.value != 'cash' && paymentProof.length === 0) {
-                newErrors.paymentProof = 'Payment Proof is required.';
-            }
-
-            if (serviceTnC.length === 0) {
-                newErrors.serviceTnC = 'Service T&C is required.';
-            }
-
-            if (!bookingStatus?.value) {
-                newErrors.bookingStatus = 'Booking Status is required.';
+                newErrors.paymentMode =
+                    'Mode of Payment is required.';
             }
 
             if (
-                bookingStatus?.value === 'PU' &&
-                !bookingCompletedBy?.trim()
+                paymentMode?.value === 'online' &&
+                paymentProof.length === 0
             ) {
+                newErrors.paymentProof =
+                    'Payment Proof is required for Online payment.';
+            }
+
+            if (!bookingCompletedBy) {
                 newErrors.bookingCompletedBy =
                     'Booking Completed By is required.';
             }
-            if (
-                bookingStatus?.value === 'PU' &&
-                !bookingVan?.trim()
-            ) {
-                newErrors.bookingVan = 'Please select a Van.';
-            }
+        }
+
+        // =================================================
+        // COMPLETED BOOKING DATE
+        // =================================================
+
+        if (
+            bookingStatus?.value === 'completed' &&
+            !bookingCompletedDate
+        ) {
+            newErrors.bookingCompletedDate =
+                'Booking Completed Date is required.';
+        }
+
+        // =================================================
+        // SERVICE TERMS AND CONDITIONS
+        // =================================================
+
+        if (
+            showServiceTnC &&
+            serviceTnC.length === 0
+        ) {
+            newErrors.serviceTnC =
+                'Service Terms & Conditions are required.';
+        }
+
+        // =================================================
+        // VAN VALIDATION
+        // =================================================
+
+        if (showVanField && !bookingVan) {
+            newErrors.bookingVan =
+                'Please select a Van.';
         }
 
         setErrors(newErrors);
-        // Remove keys with empty values
-        const filteredErrors = Object.fromEntries(
-            Object.entries(newErrors).filter(([key, value]) => value !== '')
-        );
 
-        setErrors(filteredErrors);
-
-        return Object.keys(filteredErrors).length === 0;
         return Object.keys(newErrors).length === 0;
     };
 
-    // =========================
-    // Submit
-    // =========================
+    // =====================================================
+    // SUBMIT
+    // =====================================================
+
     const handleSubmit = (e) => {
+
         e.preventDefault();
 
-        if (!validateForm()) {
-            console.log("errors", errors)
-            toast.error('Some fields are missing.');
-            return;
-        }
+        if (loading) return;
 
-        if (loading) {
+        if (!validateForm()) {
+
+            toast.error('Some fields are missing.');
+
             return;
         }
 
@@ -955,78 +1271,277 @@ const AddOfflineleads = () => {
 
         const formData = new FormData();
 
-        formData.append('status', status == 1 ? 'completed' : 'not completed');
-        formData.append('is_booking_completed', status == 1 ? 'Yes' : 'No');
+        const appendIfSet = (key, value) => {
+
+            if (
+                value !== undefined &&
+                value !== null &&
+                value !== ''
+            ) {
+                formData.append(key, value);
+            }
+        };
+
+        // =================================================
+        // COMMON DETAILS
+        // =================================================
+
+        formData.append(
+            'status',
+            isBookingCompleted ? 'completed' : 'not completed'
+        );
+
+        formData.append(
+            'is_booking_completed',
+            isBookingCompleted ? 'Yes' : 'No'
+        );
+
         formData.append('userId', userDetails?.user_id ?? '');
         formData.append('email', userDetails?.email ?? '');
 
-        if (status === '0') {
-            formData.append('lead_status', leadStatus?.value ?? '');
-            formData.append('reason_for_non_conversion', reasonForNonConversion?.value ?? '');
-            formData.append('lead_remarks', leadRemarks.trim());
+        formData.append(
+            'country_code',
+            countryCode || '+91'
+        );
+
+        // =================================================
+        // LEAD DETAILS
+        // =================================================
+
+        if (!isBookingCompleted) {
+
+            appendIfSet(
+                'lead_status',
+                leadStatus?.value
+            );
+
+            appendIfSet(
+                'reason_for_non_conversion',
+                reasonForNonConversion?.value
+            );
+
+            if (reasonForNonConversion?.value === 'other') {
+                appendIfSet(
+                    'lead_remarks',
+                    leadRemarks.trim()
+                );
+            }
         }
 
-        // Customer Details
-        formData.append('customer_name', customerName.trim());
-        formData.append('mobile_no', phoneNumber);
-        formData.append('email_id', emailId.trim());
-        formData.append('state', state?.value ?? '');
-        formData.append('city', city?.value ?? '');
-        formData.append('location_link', locationLink.trim());
-        formData.append('address', address.trim());
-        formData.append('price', price);
+        // =================================================
+        // CUSTOMER DETAILS
+        // =================================================
 
-        // Vehicle Details
-        formData.append('vehicle_make', vehicleMake?.value ?? '');
-        formData.append('vehicle_model', vehicleModel?.value ?? '');
-        formData.append('battery_level', batteryLevel?.value ?? '');
-        formData.append(
+        appendIfSet(
+            'customer_name',
+            customerName.trim()
+        );
+
+        appendIfSet(
+            'mobile_no',
+            phoneNumber.trim()
+        );
+
+        appendIfSet(
+            'email_id',
+            emailId.trim()
+        );
+
+        appendIfSet(
+            'state',
+            state?.value
+        );
+
+        appendIfSet(
+            'city',
+            city?.value
+        );
+
+        appendIfSet(
+            'booking_date',
+            bookingDate
+        );
+
+        appendIfSet(
+            'location_link',
+            locationLink.trim()
+        );
+
+        appendIfSet(
+            'address',
+            address.trim()
+        );
+
+        appendIfSet(
+            'price',
+            price
+        );
+
+        // =================================================
+        // VEHICLE DETAILS
+        // =================================================
+
+        appendIfSet(
+            'vehicle_make',
+            vehicleMake?.value
+        );
+
+        appendIfSet(
+            'vehicle_model',
+            vehicleModel?.value
+        );
+
+        appendIfSet(
+            'battery_level',
+            batteryLevel?.value
+        );
+
+        appendIfSet(
             'jump_start_required',
-            jumpStartRequired?.value ?? ''
+            jumpStartRequired?.value
         );
 
-        // Payment Details
-        formData.append('mode_of_payment', paymentMode?.value ?? '');
+        // =================================================
+        // BOOKING STATUS
+        // =================================================
 
-        paymentProof.forEach((file) => {
-            formData.append('proof_of_transaction', file);
-        });
-
-        serviceTnC.forEach((file) => {
-            formData.append('service_terms_condition', file);
-        });
-
-        // Booking Details
-        formData.append('booking_status', bookingStatus?.value ?? '');
-
-        const selectedDriver = driverOptions.find(
-            (driver) => driver.value === bookingCompletedBy
+        appendIfSet(
+            'booking_status',
+            bookingStatus?.value
         );
-        formData.append('booking_completed_by', selectedDriver?.value ?? '');
-        formData.append('driver_name', selectedDriver?.value ?? '');
-        formData.append('rsa_id', selectedDriver?.rsa_id ?? '');
-        formData.append('podId', bookingVan ?? '');
-        formData.append('booking_completed_date', bookingCompletedDate);
+
+        // =================================================
+        // CANCELLATION DETAILS
+        // =================================================
+
+        if (bookingStatus?.value === 'cancelled') {
+
+            appendIfSet(
+                'cancellation_remarks',
+                cancellationRemarks.trim()
+            );
+
+        } else {
+
+            // =================================================
+            // PAYMENT DETAILS
+            // =================================================
+
+            appendIfSet(
+                'mode_of_payment',
+                paymentMode?.value
+            );
+
+            if (paymentMode?.value) {
+                formData.append('payment_status', 'Paid');
+            }
+
+            // =================================================
+            // DRIVER DETAILS
+            // =================================================
+
+            const selectedDriver = driverOptions.find(
+                (driver) =>
+                    driver.value === bookingCompletedBy
+            );
+
+            appendIfSet(
+                'booking_completed_by',
+                selectedDriver?.value
+            );
+
+            appendIfSet(
+                'driver_name',
+                selectedDriver?.value
+            );
+
+            appendIfSet(
+                'rsa_id',
+                selectedDriver?.rsa_id
+            );
+
+            // =================================================
+            // COMPLETED DATE
+            // =================================================
+
+            if (
+                bookingStatus?.value === 'completed' &&
+                bookingCompletedDate
+            ) {
+                formData.append(
+                    'booking_completed_date',
+                    bookingCompletedDate
+                );
+            }
+
+            // =================================================
+            // PAYMENT PROOF
+            // =================================================
+
+            paymentProof.forEach((file) => {
+                formData.append(
+                    'proof_of_transaction',
+                    file
+                );
+            });
+        }
+
+        // =================================================
+        // SERVICE TERMS AND CONDITIONS
+        // =================================================
+
+        if (showServiceTnC) {
+
+            serviceTnC.forEach((file) => {
+                formData.append(
+                    'service_terms_condition',
+                    file
+                );
+            });
+        }
+
+        // =================================================
+        // VAN DETAILS
+        // =================================================
+
+        if (showVanField) {
+            appendIfSet('podId', bookingVan);
+        }
+
+        // =================================================
+        // API CALL
+        // =================================================
 
         postRequestWithTokenAndFile(
             'ev-road-assistance-add-offline-booking',
             formData,
             async (response) => {
-                if (response.code === 200 || response.status === 1) {
+
+                if (
+                    response?.code === 200 ||
+                    response?.status === 1
+                ) {
+
                     toast.success(
-                        response.message || 'Booking added successfully.'
+                        response?.message ||
+                        'Booking added successfully.'
                     );
 
                     setTimeout(() => {
+
                         setLoading(false);
+
                         navigate(
                             '/electric/ev-road-assistance/rsa-offline-leads'
                         );
+
                     }, 1000);
+
                 } else {
+
                     toast.error(
-                        response.message ||
-                        response.message?.[0] ||
+                        response?.message?.[0] ||
+                        response?.message ||
                         'Something went wrong.'
                     );
 
@@ -1041,18 +1556,70 @@ const AddOfflineleads = () => {
         );
     };
 
+    // =====================================================
+    // AUTHENTICATION
+    // =====================================================
+
     useEffect(() => {
-        if (!userDetails || !userDetails.access_token) {
+
+        if (!userDetails?.access_token) {
             navigate('/login');
         }
+
     }, [navigate, userDetails?.access_token]);
 
+    // =====================================================
+    // CANCEL
+    // =====================================================
+
     const handleCancel = () => {
-        navigate('/electric/ev-road-assistance/rsa-offline-leads');
+
+        navigate(
+            '/electric/ev-road-assistance/rsa-offline-leads'
+        );
     };
 
+    // =====================================================
+    // FILE PREVIEW
+    // =====================================================
+
+    const renderFilePreview = (file, index, removeHandler) => {
+
+        const isPdf = file.type === 'application/pdf';
+
+        return (
+            <div className={styles.imageContainer} key={`${file.name}-${index}`}>
+                {isPdf ? (
+                    <div className={styles.previewImage}>
+                        PDF: {file.name}
+                    </div>
+                ) : (
+                    <img
+                        alt={`Preview ${index + 1}`}
+                        className={styles.previewImage}
+                        src={URL.createObjectURL(file)}
+                    />
+                )}
+
+                <button
+                    type="button"
+                    className={styles.removeButton}
+                    onClick={() => removeHandler(index)}
+                >
+                    <AiOutlineClose size={20} />
+                </button>
+            </div>
+        );
+    };
+
+    // =====================================================
+    // JSX
+    // =====================================================
+
     return (
+
         <div className={styles.addStationContainer}>
+
             <ToastContainer />
 
             <div className={styles.addHeading}>
@@ -1060,87 +1627,148 @@ const AddOfflineleads = () => {
             </div>
 
             <div className={styles.addStationFormSection}>
+
                 <form
                     className={styles.formSection}
                     onSubmit={handleSubmit}
                 >
 
-                    {status === '0' && (
+                    {/* =====================================================
+                        LEAD DETAILS
+                    ====================================================== */}
+
+                    {!isBookingCompleted && (
+
                         <>
-                            <div className={`row`}>
-                                <div className={`col-xl-11 col-lg-12`}>
-                                    <label className={styles.featureLabel}>Lead Details</label>
+                            <div className="row">
+                                <div className="col-xl-11 col-lg-12">
+                                    <label className={styles.featureLabel}>
+                                        Lead Details
+                                    </label>
                                 </div>
                             </div>
 
                             <div className="row">
+
                                 <div className="col-lg-6">
-                                    <label className={styles.labelText}>Lead Status</label>
+
+                                    <label className={styles.labelText}>
+                                        Lead Status *
+                                    </label>
+
                                     <div className="row">
                                         <div className="col-xl-10 col-lg-12">
+
                                             <CustomDropdown
-                                                options={status == 1
-                                                    ? leadStatusOptions
-                                                    : leadStatusOptions.filter((option) => incompleteBookingStatusValues.includes(option.value))}
+                                                options={leadStatusOptions}
                                                 value={leadStatus}
                                                 onChange={(option) => {
+
                                                     setLeadStatus(option || null);
+
                                                     setBookingStatus(option || null);
-                                                    setErrors((prev) => ({ ...prev, leadStatus: '' }));
+
+                                                    clearError('leadStatus');
                                                 }}
                                                 labelledBy="Select Lead Status"
                                                 closeOnChangedValue={true}
                                                 closeOnSelect={true}
                                             />
+
                                             {errors.leadStatus && (
-                                                <p className={styles.error}>{errors.leadStatus}</p>
+                                                <p className={styles.error}>
+                                                    {errors.leadStatus}
+                                                </p>
                                             )}
+
                                         </div>
                                     </div>
+
                                 </div>
 
                                 <div className="col-lg-6">
-                                    <label className={styles.labelText}>Reason for Non-Conversion</label>
+
+                                    <label className={styles.labelText}>
+                                        Reason for Non-Conversion *
+                                    </label>
+
                                     <div className="row">
                                         <div className="col-xl-10 col-lg-12">
+
                                             <CustomDropdown
                                                 options={reasonForNonConversionFilterOptions}
                                                 value={reasonForNonConversion}
                                                 onChange={(option) => {
-                                                    setReasonForNonConversion(option || null);
-                                                    setErrors((prev) => ({ ...prev, reasonForNonConversion: '' }));
+
+                                                    setReasonForNonConversion(
+                                                        option?.value
+                                                            ? option
+                                                            : null
+                                                    );
+
+                                                    if (option?.value !== 'other') {
+                                                        setLeadRemarks('');
+                                                        clearError('leadRemarks');
+                                                    }
+
+                                                    clearError(
+                                                        'reasonForNonConversion'
+                                                    );
                                                 }}
                                                 labelledBy="Select Reason for Non-Conversion"
                                                 closeOnChangedValue={true}
                                                 closeOnSelect={true}
                                             />
+
                                             {errors.reasonForNonConversion && (
-                                                <p className={styles.error}>{errors.reasonForNonConversion}</p>
+                                                <p className={styles.error}>
+                                                    {errors.reasonForNonConversion}
+                                                </p>
                                             )}
+
                                         </div>
                                     </div>
+
                                 </div>
 
-                                {reasonForNonConversion?.value == 'other' && <div className="col-lg-6">
-                                    <label className={styles.labelText}>Remarks / Notes</label>
-                                    <div className="row">
-                                        <div className="col-xl-10 col-lg-12">
-                                            <textarea
-                                                rows={3}
-                                                placeholder="Enter additional details about the lead"
-                                                className={styles.inputField}
-                                                value={leadRemarks}
-                                                onChange={(e) => {
-                                                    setLeadRemarks(e.target.value);
-                                                    setErrors((prev) => ({ ...prev, leadRemarks: '' }));
-                                                }}
-                                            />
-                                            {errors.leadRemarks && (
-                                                <p className={styles.error}>{errors.leadRemarks}</p>
-                                            )}
+                                {reasonForNonConversion?.value === 'other' && (
+
+                                    <div className="col-lg-6">
+
+                                        <label className={styles.labelText}>
+                                            Remarks / Notes *
+                                        </label>
+
+                                        <div className="row">
+                                            <div className="col-xl-10 col-lg-12">
+
+                                                <textarea
+                                                    rows={3}
+                                                    placeholder="Enter additional details about the lead"
+                                                    className={styles.inputField}
+                                                    value={leadRemarks}
+                                                    onChange={(e) => {
+
+                                                        setLeadRemarks(
+                                                            e.target.value
+                                                        );
+
+                                                        clearError('leadRemarks');
+                                                    }}
+                                                />
+
+                                                {errors.leadRemarks && (
+                                                    <p className={styles.error}>
+                                                        {errors.leadRemarks}
+                                                    </p>
+                                                )}
+
+                                            </div>
                                         </div>
+
                                     </div>
-                                </div>}
+                                )}
+
                             </div>
                         </>
                     )}
@@ -1148,14 +1776,11 @@ const AddOfflineleads = () => {
                     {/* =====================================================
                         CUSTOMER DETAILS
                     ====================================================== */}
-                    {/* <div className={styles.formSectionHeading}>
-                        Customer Details
-                    </div> */}
 
-                    <div className={`row`}>
-                        <div className={`col-xl-11 col-lg-12`}>
-                            <label className={styles.featureLabel} htmlFor="Features"> Customer Details
-
+                    <div className="row">
+                        <div className="col-xl-11 col-lg-12">
+                            <label className={styles.featureLabel}>
+                                Customer Details
                             </label>
                         </div>
                     </div>
@@ -1163,22 +1788,28 @@ const AddOfflineleads = () => {
                     <div className="row">
 
                         {/* Customer Name */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Customer Name
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <input
                                         type="text"
                                         autoComplete="off"
                                         placeholder="Customer Name"
                                         className={styles.inputField}
                                         value={customerName}
-                                        onChange={(e) =>
-                                            setCustomerName(e.target.value)
-                                        }
+                                        onChange={(e) => {
+
+                                            setCustomerName(e.target.value);
+
+                                            clearError('customerName');
+                                        }}
                                     />
 
                                     {errors.customerName && (
@@ -1186,22 +1817,27 @@ const AddOfflineleads = () => {
                                             {errors.customerName}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                         {/* Phone Number */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Phone Number
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <div className={styles.contactNumberRow}>
 
-                                        {/* Country Code - 40% */}
                                         <div className={styles.countryCodeWrapper}>
+
                                             <CustomDropdown
                                                 options={countryCodeOptions}
                                                 value={selectedCountryCode}
@@ -1210,43 +1846,41 @@ const AddOfflineleads = () => {
                                             />
 
                                             {errors.countryCode && (
-                                                <p
-                                                    className={styles.error}
-                                                    style={{ color: 'red' }}
-                                                >
+                                                <p className={styles.error}>
                                                     {errors.countryCode}
                                                 </p>
                                             )}
+
                                         </div>
 
-                                        {/* Contact Number - 60% */}
                                         <div className={styles.contactNumberWrapper}>
+
                                             <input
                                                 type="text"
+                                                inputMode="numeric"
                                                 autoComplete="off"
                                                 placeholder="Phone Number"
                                                 className={styles.inputField}
                                                 value={phoneNumber}
                                                 maxLength={10}
-                                                // onChange={(e) => {
-                                                //     const value =
-                                                //         e.target.value.replace(
-                                                //             /\D/g,
-                                                //             ''
-                                                //         );
-
-                                                //     setPhoneNumber(value);
-                                                // }}
                                                 onChange={(e) => {
-                                                    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+
+                                                    const value = e.target.value
+                                                        .replace(/\D/g, '')
+                                                        .slice(0, 10);
 
                                                     setPhoneNumber(value);
+
                                                     setLookupTrigger('mobile');
 
-                                                    setErrors((prev) => ({
-                                                        ...prev,
-                                                        phoneNumber: '',
-                                                    }));
+                                                    setRiderLookupMessage('');
+
+                                                    clearError('phoneNumber');
+                                                }}
+                                                onBlur={() => {
+                                                    if (phoneNumber.length === 10) {
+                                                        setLookupTrigger('mobile');
+                                                    }
                                                 }}
                                             />
 
@@ -1255,12 +1889,14 @@ const AddOfflineleads = () => {
                                                     {errors.phoneNumber}
                                                 </p>
                                             )}
+
                                         </div>
 
                                     </div>
 
                                 </div>
                             </div>
+
                         </div>
 
                     </div>
@@ -1268,30 +1904,36 @@ const AddOfflineleads = () => {
                     <div className="row">
 
                         {/* Email */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Email ID
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <input
                                         type="email"
                                         autoComplete="off"
                                         placeholder="Email ID"
                                         className={styles.inputField}
                                         value={emailId}
-                                        // onChange={(e) =>
-                                        //     setEmailId(e.target.value)
-                                        // }
                                         onChange={(e) => {
+
                                             setEmailId(e.target.value);
+
                                             setLookupTrigger('email');
 
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                emailId: '',
-                                            }));
+                                            setRiderLookupMessage('');
+
+                                            clearError('emailId');
+                                        }}
+                                        onBlur={() => {
+                                            if (isValidEmail(emailId)) {
+                                                setLookupTrigger('email');
+                                            }
                                         }}
                                     />
 
@@ -1300,17 +1942,23 @@ const AddOfflineleads = () => {
                                             {errors.emailId}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
+                        {/* State */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 State
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={stateOptions}
                                         value={state}
@@ -1326,19 +1974,27 @@ const AddOfflineleads = () => {
                                             {errors.state}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
+
                     </div>
 
                     <div className="row">
+
+                        {/* City */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 City
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={cityOptions}
                                         value={city}
@@ -1360,25 +2016,74 @@ const AddOfflineleads = () => {
                                             {errors.city}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
+                        {/* Booking Date */}
+
                         <div className="col-lg-6">
+
+                            <label className={styles.labelText}>
+                                Booking Date
+                            </label>
+
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+
+                                    <input
+                                        type="date"
+                                        className={styles.inputField}
+                                        value={bookingDate}
+                                        max={new Date().toLocaleDateString('en-CA')}
+                                        onChange={(e) => {
+
+                                            setBookingDate(e.target.value);
+
+                                            clearError('bookingDate');
+                                        }}
+                                    />
+
+                                    {errors.bookingDate && (
+                                        <p className={styles.error}>
+                                            {errors.bookingDate}
+                                        </p>
+                                    )}
+
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div className="row">
+
+                        {/* Location Link */}
+
+                        <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Location Link
                             </label>
+
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <input
                                         type="url"
                                         autoComplete="off"
                                         placeholder="Google Maps Location Link"
                                         className={styles.inputField}
                                         value={locationLink}
-                                        onChange={(e) =>
-                                            setLocationLink(e.target.value)
-                                        }
+                                        onChange={(e) => {
+
+                                            setLocationLink(e.target.value);
+
+                                            clearError('locationLink');
+                                        }}
                                     />
 
                                     {errors.locationLink && (
@@ -1386,30 +2091,34 @@ const AddOfflineleads = () => {
                                             {errors.locationLink}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
-                    </div>
-
-                    <div className="row">
-
                         {/* Address */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Address
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <textarea
                                         placeholder="Address"
                                         className={styles.inputField}
-                                        rows="3"
+                                        rows={3}
                                         value={address}
-                                        onChange={(e) =>
-                                            setAddress(e.target.value)
-                                        }
+                                        onChange={(e) => {
+
+                                            setAddress(e.target.value);
+
+                                            clearError('address');
+                                        }}
                                     />
 
                                     {errors.address && (
@@ -1417,18 +2126,27 @@ const AddOfflineleads = () => {
                                             {errors.address}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
+                    </div>
+
+                    <div className="row">
+
                         {/* Price */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Price Including GST
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <input
                                         type="text"
                                         autoComplete="off"
@@ -1436,15 +2154,14 @@ const AddOfflineleads = () => {
                                         className={styles.inputField}
                                         value={price}
                                         onChange={(e) => {
-                                            const value =
-                                                e.target.value;
 
-                                            if (
-                                                /^\d{0,10}(\.\d{0,2})?$/.test(
-                                                    value
-                                                )
-                                            ) {
+                                            const value = e.target.value;
+
+                                            if (/^\d{0,10}(\.\d{0,2})?$/.test(value)) {
+
                                                 setPrice(value);
+
+                                                clearError('price');
                                             }
                                         }}
                                     />
@@ -1454,24 +2171,22 @@ const AddOfflineleads = () => {
                                             {errors.price}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                     </div>
 
-
                     {/* =====================================================
                         VEHICLE DETAILS
                     ====================================================== */}
-                    {/* <div className={styles.formSectionHeading}>
-                        Vehicle Details
-                    </div> */}
 
-                    <div className={`row`}>
-                        <div className={`col-xl-11 col-lg-12`}>
-                            <label className={styles.featureLabel} htmlFor="Features"> Vehicle Details
-
+                    <div className="row">
+                        <div className="col-xl-11 col-lg-12">
+                            <label className={styles.featureLabel}>
+                                Vehicle Details
                             </label>
                         </div>
                     </div>
@@ -1479,12 +2194,16 @@ const AddOfflineleads = () => {
                     <div className="row">
 
                         {/* Vehicle Make */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Vehicle Make
                             </label>
+
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={vehicleMakeOptions}
                                         value={vehicleMake}
@@ -1504,18 +2223,23 @@ const AddOfflineleads = () => {
                                             {errors.vehicleMake}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                         {/* Vehicle Model */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Vehicle Model
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={vehicleModelOptions}
                                         value={vehicleModel}
@@ -1537,8 +2261,10 @@ const AddOfflineleads = () => {
                                             {errors.vehicleModel}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                     </div>
@@ -1546,43 +2272,62 @@ const AddOfflineleads = () => {
                     <div className="row">
 
                         {/* Battery Level */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Battery Level
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={batteryLevelOptions}
                                         value={batteryLevel}
-                                        onChange={setBatteryLevel}
+                                        onChange={(option) => {
+
+                                            setBatteryLevel(option || null);
+
+                                            clearError('batteryLevel');
+                                        }}
                                         labelledBy="Select Battery Level"
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
+
                                     {errors.batteryLevel && (
                                         <p className={styles.error}>
                                             {errors.batteryLevel}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                         {/* Jump Start */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Jump Start Required
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
                                         options={jumpStartOptions}
                                         value={jumpStartRequired}
-                                        onChange={setJumpStartRequired}
-                                        labelledBy="Select Option"
+                                        onChange={(option) => {
+
+                                            setJumpStartRequired(option || null);
+
+                                            clearError('jumpStartRequired');
+                                        }}
+                                        labelledBy="Select Jump Start Required"
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
@@ -1592,151 +2337,250 @@ const AddOfflineleads = () => {
                                             {errors.jumpStartRequired}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
+
                         </div>
 
                     </div>
-
 
                     {/* =====================================================
                         PAYMENT DETAILS
                     ====================================================== */}
-                    {/* <div className={styles.formSectionHeading}>
-                        Payment Details
-                    </div> */}
 
+                    {/* {showPaymentSection && ( */}
 
-                    <div className={`row`}>
-                        <div className={`col-xl-11 col-lg-12`}>
-                            <label className={styles.featureLabel} htmlFor="Features"> Payment Details
-
-                            </label>
-                        </div>
-                    </div>
-                    <div className="row">
-
-                        {/* Payment Mode */}
-                        <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Mode of Payment
-                            </label>
+                        <>
+                            <div className="row">
+                                <div className="col-xl-11 col-lg-12">
+                                    <label className={styles.featureLabel}>
+                                        Payment Details
+                                    </label>
+                                </div>
+                            </div>
 
                             <div className="row">
-                                <div className="col-xl-10 col-lg-12">
-                                    <CustomDropdown
-                                        options={paymentModeOptions}
-                                        value={paymentMode}
-                                        onChange={setPaymentMode}
-                                        labelledBy="Select Payment Mode"
-                                        closeOnChangedValue={true}
-                                        closeOnSelect={true}
-                                    />
 
-                                    {errors.paymentMode && (
-                                        <p className={styles.error}>
-                                            {errors.paymentMode}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
+                                {/* Payment Mode */}
 
-                        {/* Payment Proof */}
-                        {paymentMode?.value == 'online' && <div className={`col-lg-6`}>
-                            <label className={styles.labelText}>
-                                Payment Proof
-                            </label>
-                            <div className={`row`}>
-                                <div className="col-xl-10 col-lg-12">
-                                    <div className={styles.uploadContainer}>
-                                        <span className={styles.uploadLabel}>
-                                            {paymentProof.length > 0
-                                                ? (
-                                                    paymentProof.length > 2 ? `${paymentProof[0].name}, ${paymentProof[1].name}... (${paymentProof.length - 2} more)` : paymentProof.map(file => file.name).join(', ')
-                                                )
-                                                : 'Upload Payment Proof'}
-                                        </span>
-                                        <label htmlFor="galaryImage" className={styles.uploadButton}><MdOutlineCloudUpload /> Upload </label>
-                                        <input type="file" multiple id="galaryImage" accept=".jpg,.jpeg,.png" onChange={handleGalleryChange} className={styles.hiddenInput} />
+                                <div className="col-lg-6">
+
+                                    <label className={styles.labelText}>
+                                        Mode of Payment
+                                    </label>
+
+                                    <div className="row">
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <CustomDropdown
+                                                options={paymentModeOptions}
+                                                value={paymentMode}
+                                                onChange={(option) => {
+
+                                                    setPaymentMode(option || null);
+
+                                                    if (option?.value !== 'online') {
+                                                        setPaymentProof([]);
+                                                        clearError('paymentProof');
+                                                    }
+
+                                                    clearError('paymentMode');
+                                                }}
+                                                labelledBy="Select Payment Mode"
+                                                closeOnChangedValue={true}
+                                                closeOnSelect={true}
+                                            />
+
+                                            {errors.paymentMode && (
+                                                <p className={styles.error}>
+                                                    {errors.paymentMode}
+                                                </p>
+                                            )}
+
+                                        </div>
                                     </div>
-                                    {errors.paymentProof && paymentProof.length === 0 && <p className={styles.error} style={{ color: 'red' }}>{errors.paymentProof}</p>}
-                                </div>
-                            </div>
-                            {paymentProof?.length > 0 && (<div className={`row`}>
-                                <div className={`col-xl-10 col-lg-12`}>
-                                    <div className={styles.galleryContainer}>
-                                        {paymentProof?.map((file, index) => (
-                                            <div className={styles.imageContainer} key={index}>
-                                                <img alt={`Preview ${index + 1}`} className={styles.previewImage} src={URL.createObjectURL(file)} />
-                                                <button type="button" className={styles.removeButton} onClick={() => handleRemoveGalleryImage(index)}><AiOutlineClose size={20} style={{ padding: "2px" }} /></button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>)}
-                        </div>}
 
-                        <div className={`col-lg-6`}>
-                            <label className={styles.labelText}>
-                                Service Terms and Conditions
-                            </label>
-                            <div className={`row`}>
-                                <div className="col-xl-10 col-lg-12">
-                                    <div className={styles.uploadContainer}>
-                                        <span className={styles.uploadLabel}>
-                                            {serviceTnC.length > 0
-                                                ? (
-                                                    serviceTnC.length > 2 ? `${serviceTnC[0].name}, ${serviceTnC[1].name}... (${serviceTnC.length - 2} more)` : serviceTnC.map(file => file.name).join(', ')
-                                                )
-                                                : 'Upload Service Terms and Conditions'}
-                                        </span>
-                                        <label
-                                            htmlFor="serviceTnCUpload"
-                                            className={styles.uploadButton}
-                                        >
-                                            <MdOutlineCloudUpload /> Upload
+                                </div>
+
+                                {/* Payment Proof */}
+
+                                {paymentMode?.value === 'online' && (
+
+                                    <div className="col-lg-6">
+
+                                        <label className={styles.labelText}>
+                                            Payment Proof
                                         </label>
-                                        <input
-                                            type="file"
-                                            multiple
-                                            id="serviceTnCUpload"
-                                            accept=".jpg,.jpeg,.png"
-                                            onChange={handleGalleryChange2}
-                                            className={styles.hiddenInput}
-                                        />
+
+                                        <div className="row">
+                                            <div className="col-xl-10 col-lg-12">
+
+                                                <div className={styles.uploadContainer}>
+
+                                                    <span className={styles.uploadLabel}>
+                                                        {paymentProof.length > 0
+                                                            ? paymentProof.length > 2
+                                                                ? `${paymentProof[0].name}, ${paymentProof[1].name}... (${paymentProof.length - 2} more)`
+                                                                : paymentProof.map(file => file.name).join(', ')
+                                                            : 'Upload Payment Proof'}
+                                                    </span>
+
+                                                    <label
+                                                        htmlFor="galaryImage"
+                                                        className={styles.uploadButton}
+                                                    >
+                                                        <MdOutlineCloudUpload />
+                                                        Upload
+                                                    </label>
+
+                                                    <input
+                                                        type="file"
+                                                        multiple
+                                                        id="galaryImage"
+                                                        accept=".pdf,.jpg,.jpeg,.png"
+                                                        onChange={handleGalleryChange}
+                                                        className={styles.hiddenInput}
+                                                    />
+
+                                                </div>
+
+                                                {errors.paymentProof && (
+                                                    <p className={styles.error}>
+                                                        {errors.paymentProof}
+                                                    </p>
+                                                )}
+
+                                            </div>
+                                        </div>
+
+                                        {paymentProof.length > 0 && (
+
+                                            <div className="row">
+                                                <div className="col-xl-10 col-lg-12">
+
+                                                    <div className={styles.galleryContainer}>
+
+                                                        {paymentProof.map((file, index) =>
+                                                            renderFilePreview(
+                                                                file,
+                                                                index,
+                                                                handleRemoveGalleryImage
+                                                            )
+                                                        )}
+
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        )}
+
                                     </div>
-                                    {errors.serviceTnC && serviceTnC.length === 0 && <p className={styles.error} style={{ color: 'red' }}>{errors.serviceTnC}</p>}
+                                )}
+
+                            </div>
+                        </>
+                    {/* )} */}
+
+                    {/* =====================================================
+                        SERVICE TERMS AND CONDITIONS
+                    ====================================================== */}
+
+                    {showServiceTnC && (
+
+                        <>
+                            <div className="row">
+                                <div className="col-xl-11 col-lg-12">
+                                    <label className={styles.featureLabel}>
+                                        Service Terms and Conditions
+                                    </label>
                                 </div>
                             </div>
-                            {serviceTnC?.length > 0 && (<div className={`row`}>
-                                <div className={`col-xl-10 col-lg-12`}>
-                                    <div className={styles.galleryContainer}>
-                                        {serviceTnC?.map((file, index) => (
-                                            <div className={styles.imageContainer} key={index}>
-                                                <img alt={`Preview ${index + 1}`} className={styles.previewImage} src={URL.createObjectURL(file)} />
-                                                <button type="button" className={styles.removeButton} onClick={() => handleRemoveGalleryImage2(index)}><AiOutlineClose size={20} style={{ padding: "2px" }} /></button>
+
+                            <div className="row">
+
+                                <div className="col-lg-6">
+
+                                    <label className={styles.labelText}>
+                                        Service Terms and Conditions
+                                    </label>
+
+                                    <div className="row">
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <div className={styles.uploadContainer}>
+
+                                                <span className={styles.uploadLabel}>
+                                                    {serviceTnC.length > 0
+                                                        ? serviceTnC.length > 2
+                                                            ? `${serviceTnC[0].name}, ${serviceTnC[1].name}... (${serviceTnC.length - 2} more)`
+                                                            : serviceTnC.map(file => file.name).join(', ')
+                                                        : 'Upload Service Terms and Conditions'}
+                                                </span>
+
+                                                <label
+                                                    htmlFor="serviceTnCUpload"
+                                                    className={styles.uploadButton}
+                                                >
+                                                    <MdOutlineCloudUpload />
+                                                    Upload
+                                                </label>
+
+                                                <input
+                                                    type="file"
+                                                    multiple
+                                                    id="serviceTnCUpload"
+                                                    accept=".pdf,.jpg,.jpeg,.png"
+                                                    onChange={handleGalleryChange2}
+                                                    className={styles.hiddenInput}
+                                                />
+
                                             </div>
-                                        ))}
+
+                                            {errors.serviceTnC && (
+                                                <p className={styles.error}>
+                                                    {errors.serviceTnC}
+                                                </p>
+                                            )}
+
+                                        </div>
                                     </div>
+
+                                    {serviceTnC.length > 0 && (
+
+                                        <div className="row">
+                                            <div className="col-xl-10 col-lg-12">
+
+                                                <div className={styles.galleryContainer}>
+
+                                                    {serviceTnC.map((file, index) =>
+                                                        renderFilePreview(
+                                                            file,
+                                                            index,
+                                                            handleRemoveGalleryImage2
+                                                        )
+                                                    )}
+
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    )}
+
                                 </div>
-                            </div>)}
-                        </div>
 
-                    </div>
-
+                            </div>
+                        </>
+                    )}
 
                     {/* =====================================================
                         BOOKING DETAILS
                     ====================================================== */}
-                    {/* <div className={styles.formSectionHeading}>
-                        Booking Details
-                    </div> */}
 
-                    <div className={`row`}>
-                        <div className={`col-xl-11 col-lg-12`}>
-                            <label className={styles.featureLabel} htmlFor="Features"> Booking Details
-
+                    <div className="row">
+                        <div className="col-xl-11 col-lg-12">
+                            <label className={styles.featureLabel}>
+                                Booking Details
                             </label>
                         </div>
                     </div>
@@ -1744,45 +2588,24 @@ const AddOfflineleads = () => {
                     <div className="row">
 
                         {/* Booking Status */}
+
                         <div className="col-lg-6">
+
                             <label className={styles.labelText}>
                                 Booking Status
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+
                                     <CustomDropdown
-                                        options={status == 1
-                                            ? leadStatusOptions
-                                            : leadStatusOptions.filter((option) => incompleteBookingStatusValues.includes(option.value))}
+                                        options={
+                                            isBookingCompleted
+                                                ? bookingStatusOptions
+                                                : leadStatusOptions
+                                        }
                                         value={bookingStatus}
-                                        onChange={selectedOption => {
-                                            setBookingStatus(
-                                                selectedOption
-                                            );
-                                            setLeadStatus(
-                                                selectedOption
-                                            );
-
-                                            setErrors(
-                                                prev => ({
-                                                    ...prev,
-                                                    bookingStatus:
-                                                        '',
-                                                    bookingCompletedBy:
-                                                        ''
-                                                })
-                                            );
-
-                                            if (
-                                                selectedOption?.value !==
-                                                'PU'
-                                            ) {
-                                                setBookingCompletedBy(
-                                                    ''
-                                                );
-                                            }
-                                        }}
+                                        onChange={handleBookingStatusChange}
                                         labelledBy="Select Booking Status"
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
@@ -1793,150 +2616,218 @@ const AddOfflineleads = () => {
                                             {errors.bookingStatus}
                                         </p>
                                     )}
+
                                 </div>
                             </div>
-                        </div>
 
+                        </div>
 
                         {/* Booking Completed Date */}
-                        <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Booking Completed Date
-                            </label>
 
-                            <div className="row">
-                                <div className="col-xl-10 col-lg-12">
-                                    <input
-                                        type="date"
-                                        className={styles.inputField}
-                                        value={bookingCompletedDate}
-                                        max={new Date().toLocaleDateString('en-CA')}
-                                        onChange={(e) => {
-                                            setBookingCompletedDate(e.target.value);
+                        {bookingStatus?.value !== 'cancelled' && (
 
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                bookingCompletedDate: '',
-                                            }));
-                                        }}
-                                        disabled={bookingStatus?.value !== 'PU'}
-                                    />
-
-                                    {errors.bookingCompletedDate && (
-                                        <p className={styles.error}>
-                                            {errors.bookingCompletedDate}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Booking Completed By */}
-                        <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Booking Completed By
-                            </label>
-
-                            <div className="row">
-                                <div className="col-xl-10 col-lg-12">
-                                    <CustomDropdown
-                                        options={driverOptions}
-                                        value={
-                                            driverOptions.find(
-                                                (driver) =>
-                                                    driver.value === bookingCompletedBy
-                                            ) || null
-                                        }
-                                        onChange={(selectedOption) => {
-                                            setBookingCompletedBy(
-                                                selectedOption?.value || ''
-                                            );
-
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                bookingCompletedBy: '',
-                                            }));
-                                        }}
-                                        placeholder={
-                                            driverListLoading
-                                                ? 'Loading drivers...'
-                                                : driverOptions.length === 0
-                                                    ? 'No drivers available'
-                                                    : 'Select Driver'
-                                        }
-                                        labelledBy="Select Driver"
-                                        closeOnChangedValue={true}
-                                        closeOnSelect={true}
-                                    />
-
-                                    {errors.bookingCompletedBy && (
-                                        <p className={styles.error}>
-                                            {errors.bookingCompletedBy}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Select Van */}
-                        {status == '1' && (
                             <div className="col-lg-6">
+
                                 <label className={styles.labelText}>
-                                    Select Van
+                                    Booking Completed Date
                                 </label>
 
                                 <div className="row">
                                     <div className="col-xl-10 col-lg-12">
+
+                                        <input
+                                            type="date"
+                                            className={styles.inputField}
+                                            value={bookingCompletedDate}
+                                            max={new Date().toLocaleDateString('en-CA')}
+                                            onChange={(e) => {
+
+                                                setBookingCompletedDate(
+                                                    e.target.value
+                                                );
+
+                                                clearError('bookingCompletedDate');
+                                            }}
+                                        />
+
+                                        {errors.bookingCompletedDate && (
+                                            <p className={styles.error}>
+                                                {errors.bookingCompletedDate}
+                                            </p>
+                                        )}
+
+                                    </div>
+                                </div>
+
+                            </div>
+                        )}
+
+                        {/* Cancellation Remarks */}
+
+                        {showCancellationRemarks && (
+
+                            <div className="col-lg-6">
+
+                                <label className={styles.labelText}>
+                                    Cancellation Remarks
+                                </label>
+
+                                <div className="row">
+                                    <div className="col-xl-10 col-lg-12">
+
+                                        <textarea
+                                            rows={3}
+                                            placeholder="Enter Cancellation Remarks"
+                                            className={styles.inputField}
+                                            value={cancellationRemarks}
+                                            onChange={(e) => {
+
+                                                setCancellationRemarks(
+                                                    e.target.value
+                                                );
+
+                                                clearError('cancellationRemarks');
+                                            }}
+                                        />
+
+                                        {errors.cancellationRemarks && (
+                                            <p className={styles.error}>
+                                                {errors.cancellationRemarks}
+                                            </p>
+                                        )}
+
+                                    </div>
+                                </div>
+
+                            </div>
+                        )}
+
+                    </div>
+
+                    {/* DRIVER AND VAN */}
+
+                    {bookingStatus?.value !== 'cancelled' && (
+
+                        <div className="row">
+
+                            {/* Booking Completed By */}
+
+                            <div className="col-lg-6">
+
+                                <label className={styles.labelText}>
+                                    Booking Completed By
+                                </label>
+
+                                <div className="row">
+                                    <div className="col-xl-10 col-lg-12">
+
                                         <CustomDropdown
-                                            options={VanOptions}
+                                            options={driverOptions}
                                             value={
-                                                VanOptions.find(
-                                                    (van) => van.value === bookingVan
+                                                driverOptions.find(
+                                                    (driver) =>
+                                                        driver.value === bookingCompletedBy
                                                 ) || null
                                             }
                                             onChange={(selectedOption) => {
-                                                setBookingVan(selectedOption?.value || '');
 
-                                                setErrors((prev) => ({
-                                                    ...prev,
-                                                    bookingVan: ''
-                                                }));
+                                                setBookingCompletedBy(
+                                                    selectedOption?.value || ''
+                                                );
+
+                                                clearError('bookingCompletedBy');
                                             }}
                                             placeholder={
-                                                vanListLoading
-                                                    ? 'Loading vans...'
-                                                    : VanOptions.length === 0
-                                                        ? 'No vans available'
-                                                        : 'Select Van'
+                                                driverListLoading
+                                                    ? 'Loading drivers...'
+                                                    : driverOptions.length === 0
+                                                        ? 'No drivers available'
+                                                        : 'Select Driver'
                                             }
-                                            labelledBy="Select Van"
+                                            labelledBy="Select Driver"
                                             closeOnChangedValue={true}
                                             closeOnSelect={true}
                                         />
 
-                                        {errors.bookingVan && (
+                                        {errors.bookingCompletedBy && (
                                             <p className={styles.error}>
-                                                {errors.bookingVan}
+                                                {errors.bookingCompletedBy}
                                             </p>
                                         )}
+
                                     </div>
                                 </div>
+
                             </div>
-                        )}
 
+                            {/* Select Van */}
 
-                    </div>
+                            {showVanField && (
 
+                                <div className="col-lg-6">
+
+                                    <label className={styles.labelText}>
+                                        Select Van
+                                    </label>
+
+                                    <div className="row">
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <CustomDropdown
+                                                options={VanOptions}
+                                                value={
+                                                    VanOptions.find(
+                                                        (van) =>
+                                                            van.value === bookingVan
+                                                    ) || null
+                                                }
+                                                onChange={(selectedOption) => {
+
+                                                    setBookingVan(
+                                                        selectedOption?.value || ''
+                                                    );
+
+                                                    clearError('bookingVan');
+                                                }}
+                                                placeholder={
+                                                    vanListLoading
+                                                        ? 'Loading vans...'
+                                                        : VanOptions.length === 0
+                                                            ? 'No vans available'
+                                                            : 'Select Van'
+                                                }
+                                                labelledBy="Select Van"
+                                                closeOnChangedValue={true}
+                                                closeOnSelect={true}
+                                            />
+
+                                            {errors.bookingVan && (
+                                                <p className={styles.error}>
+                                                    {errors.bookingVan}
+                                                </p>
+                                            )}
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            )}
+
+                        </div>
+                    )}
 
                     {/* =====================================================
                         BUTTONS
                     ====================================================== */}
+
                     <div className="row">
+
                         <div className="col-xl-11 col-lg-12">
+
                             <div className="row">
-                                <div
-                                    className={`col-lg-12 ${styles.editButton}`}
-                                >
+
+                                <div className={`col-lg-12 ${styles.editButton}`}>
+
                                     <button
                                         type="button"
                                         className={styles.editCancelBtn}
@@ -1953,19 +2844,25 @@ const AddOfflineleads = () => {
                                         {loading ? (
                                             <>
                                                 <span className="spinner-border spinner-border-sm me-2"></span>
-                                                Submit...
+                                                Save Booking...
                                             </>
                                         ) : (
-                                            'Submit'
+                                            'Save Booking'
                                         )}
                                     </button>
+
                                 </div>
+
                             </div>
+
                         </div>
+
                     </div>
 
                 </form>
+
             </div>
+
         </div>
     );
 };
