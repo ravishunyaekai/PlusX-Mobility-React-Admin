@@ -39,16 +39,26 @@ const Invoice = ({ title, service, details }) => {
                                         <tr>
                                             <td className={(title == 'Mobile EV Charging Invoice Details' || title == 'Road Assistance Invoice Details') ? styles.logoSection2 : styles.logoSection}>
                                                 <img src={logo} alt="company logo" className={styles.logoImage} />
-                                                <p>D55-PBU</p>
+                                                {/* <p>D55-PBU</p>
                                                 <p>DUBAI PRODUCTION CITY</p>
                                                 <p>Dubai-United Arab Emirates</p>
-                                                <p>+971 54279 6424</p>
+                                                <p>+971 54279 6424</p> */}
+                                                <div className={styles.invoiceDetails2}>
+                                                    <p>PLUSX ELECTRIC PRIVATE LIMITED</p>
+                                                    <p>Plot No: 664, First Floor, Udyog Vihar-5, Sector-19,  </p>
+                                                    <p>Gurugram, Haryana-122016</p>
+                                                    <p>{window.location.pathname.startsWith('/electric') ? '+91 98211 33343' : '+91 92059 99563'}</p>
+                                                </div>
 
                                             </td>
                                             <td className={styles.invoiceTitle}>
                                                 <p>INVOICE</p>
                                                 <div className={styles.bookingId}>
                                                     <p>Booking ID: {details?.booking_id || details?.request_id} </p>
+                                                    <p>                                                   GSTIN : 06AAPCP0724J1ZA
+                                                    </p>
+                                                    <p>                                                   HSN Code: 998714
+                                                    </p>
                                                 </div>
                                             </td>
                                         </tr>
