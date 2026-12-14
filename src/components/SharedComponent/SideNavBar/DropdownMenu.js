@@ -8,6 +8,7 @@ export const menuItems = {
         { id: "chargingpackage",    label: "Charging Packages", path: "/electric/mobile-ev-charging/charging-package-list" },
         { id: "deviceList",         label: "Charging Van List",       path: "/electric/mobile-ev-charging/charging-van-list" },
         // { id: "areaList",           label: "Area List",         path: "/electric/mobile-ev-charging/area-list" },
+        { id: "evOfflineLeads",    label: "EV Offline Leads",   path: "/electric/mobile-ev-charging/ev-offline-leads" },
         { id: "failedList",         label: "Failed Bookings",    path: "/electric/mobile-ev-charging/charging-failed-booking-list" },
     ],
     evRoadAssistance: [

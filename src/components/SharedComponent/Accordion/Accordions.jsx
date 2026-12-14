@@ -135,7 +135,7 @@ const AccordionFilter = ({ type, isOpen, fetchFilteredData, dynamicFilters, filt
                                                     <Calendar handleDateChange={handleDateChange} placeholder={type.includes('Booking') || type === 'Driver Details' ? 'Booking Date' : 'Select  Date'} />
                                                 </div>
                                             )}
-                                            {type === "EV Road Assistance Offline Leads" && (
+                                            {(type === "EV Road Assistance Offline Leads" || type === "EV Mobile Charging Offline Leads") && (
                                                 <div className={`col-xl-3 col-lg-6 col-12 ${styles.filterItem}`}>
                                                     <Calendar
                                                         handleDateChange={(range) => handleFilterDateChange(range, 'booking_completed_start_date', 'booking_completed_end_date')}
@@ -143,7 +143,7 @@ const AccordionFilter = ({ type, isOpen, fetchFilteredData, dynamicFilters, filt
                                                     />
                                                 </div>
                                             )}
-                                            {type === "EV Road Assistance Offline Leads" && (
+                                            {(type === "EV Road Assistance Offline Leads" || type === "EV Mobile Charging Offline Leads") && (
                                                 <div className={`col-xl-3 col-lg-6 col-12 ${styles.filterItem}`}>
                                                     <Calendar
                                                         handleDateChange={(range) => handleFilterDateChange(range, 'booking_start_date', 'booking_end_date')}

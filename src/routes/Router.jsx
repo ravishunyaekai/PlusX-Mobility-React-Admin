@@ -197,6 +197,10 @@ import AddRsaDevice from "../components/PlusxElectric/PodDevice/Device/AddRsaDev
 import EditRsaDevice from "../components/PlusxElectric/PodDevice/Device/EditRsaDevice.jsx";
 import RsaDeviceDetails from "../components/PlusxElectric/PodDevice/Device/RsaDeviceDetails.jsx";
 import AddEditChargingPackage from "../components/PlusxElectric/HomeCharger/ChargingPackages/AddChargingPackage.jsx";
+import EVOfflineleads from "../components/PlusxElectric/HomeCharger/Offlineleads/EVOfflineleads.js";
+import EVOfflineBookingDetails from "../components/PlusxElectric/HomeCharger/Offlineleads/EVOfflineBookingDetails.jsx";
+import AddEVOfflineleads from "../components/PlusxElectric/HomeCharger/Offlineleads/AddEVOfflineleads.jsx";
+import EditEVOfflineleads from "../components/PlusxElectric/HomeCharger/Offlineleads/EditEVOfflineleads.jsx";
 
 export const router = createBrowserRouter([
     {
@@ -310,28 +314,36 @@ export const router = createBrowserRouter([
                     {
                         path: "ride-booking-list",
                         element: <RideList />,
-                    }, {
+                    },
+                    {
                         path: "ride-booking-details/:bookingId",
                         element: <RideDetails />,
-                    }, {
+                    },
+                    {
                         path: "ride-incomplete-booking-list",
                         element: <FailedRideList />,
-                    }, {
+                    },
+                    {
                         path: "ride-incomplete-booking-details/:bookingId",
                         element: <FailedRideDetails />,
-                    }, {
+                    },
+                    {
                         path: "ride-invoice-list",
                         element: <InvoiceList />,
-                    }, {
+                    },
+                    {
                         path: "ride-invoice-details/:bookingId",
                         element: <RideInvoiceDetails />,
-                    }, {
+                    },
+                    {
                         path: "support-request-list",
                         element: <SupportRequestList />,
-                    }, {
+                    },
+                    {
                         path: "support-request-details/:bookingId",
                         element: <SupportRequestDetails />,
-                    }, {
+                    },
+                    {
                         path: "refund-requests-list",
                         element: <RefundRequestList />,
                     },
@@ -478,6 +490,22 @@ export const router = createBrowserRouter([
                         element: <AddPod />
                     },
                     {
+                        path: "ev-offline-leads",
+                        element: <EVOfflineleads />,
+                    },
+                    {
+                        path: "ev-offline-lead-details/:request_id",
+                        element: <EVOfflineBookingDetails />,
+                    },
+                    {
+                        path: "add-ev-offline-leads",
+                        element: <AddEVOfflineleads />,
+                    },
+                    {
+                        path: "edit-ev-offline-leads/:id",
+                        element: <EditEVOfflineleads />,
+                    },
+                    {
                         path: "charger-list",
                         element: <ChargerList />,
                     },
@@ -538,7 +566,8 @@ export const router = createBrowserRouter([
                     {
                         path: "edit-charging-van/:podId",
                         element: <EditPodDevice />,
-                    }, {
+                    },
+                    {
                         path: "charging-van-details/:podId",
                         element: <DeviceDetails />,
                     },
@@ -593,40 +622,52 @@ export const router = createBrowserRouter([
                     {
                         path: "booking-list",
                         element: <RoadAssistanceBookingList />,
-                    }, {
+                    },
+                    {
                         path: "booking-details/:requestId",
                         element: <RoadAssistanceBookingDetails />,
-                    }, {
+                    },
+                    {
                         path: "invoice-list",
                         element: <RoadAssistanceInvoiceList />,
-                    }, {
+                    },
+                    {
                         path: "rsa-offline-leads",
                         element: <RSAOfflineleads />,
-                    }, {
+                    },
+                    {
                         path: "rsa-offline-lead-details/:request_id",
                         element: <RoadAssistanceOfflineBookingDetails />,
-                    }, {
+                    },
+                    {
                         path: "add-rsa-offline-leads",
                         element: <AddOfflineleads />,
-                    }, {
+                    },
+                    {
                         path: "edit-rsa-offline-leads/:id",
                         element: <EditOfflineleads />,
-                    }, {
+                    },
+                    {
                         path: "invoice-details/:invoiceId",
                         element: <RoadAssistanceInvoiceDetails />,
-                    }, {
+                    },
+                    {
                         path: "time-slot-list",
                         element: <RoadAssistanceTimeSlotList />,
-                    }, {
+                    },
+                    {
                         path: "add-time-slot",
                         element: <AddRSATimeSlot />,
-                    }, {
+                    },
+                    {
                         path: "edit-time-slot/:slotDate",
                         element: <EditRSATimeSlotList />,
-                    }, {
+                    },
+                    {
                         path: "failed-booking-list",
                         element: <FailedRSABookingList />,
-                    }, {
+                    },
+                    {
                         path: "failed-booking-details/:requestId",
                         element: <FailedRSABookingDetails />,
                     },
@@ -642,7 +683,8 @@ export const router = createBrowserRouter([
                     {
                         path: "edit-charging-van/:podId",
                         element: <EditRsaDevice />,
-                    }, {
+                    },
+                    {
                         path: "charging-van-details/:podId",
                         element: <RsaDeviceDetails />,
                     },
@@ -736,58 +778,76 @@ export const router = createBrowserRouter([
                     {
                         path: "purchase-customer-list",
                         element: <PurchaseCustomerList />,
-                    }, {
+                    },
+                    {
                         path: "purchase-customer-details/:purchaseId",
                         element: <PurchaseCustomerDetails />,
-                    }, {
+                    },
+                    {
                         path: "purchase-add",
                         element: <AddCustomer />,
-                    }, {
+                    },
+                    {
                         path: "purchase-edit/:purchaseId",
                         element: <EditCustomer />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-list",
                         element: <EvChargerList />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-details/:chargerId",
                         element: <EvChargerDetails />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-booking-list",
                         element: <EvChargerBookingList />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-booking-details/:chargerId",
                         element: <EvChargerBookingDetails />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-add",
                         element: <AddEVCharger />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-edit/:chargerId",
                         element: <EditEVCharger />,
-                    }, {
+                    },
+                    {
                         path: "accessories-list",
                         element: <AccessoriesList />,
-                    }, {
+                    },
+                    {
                         path: "accessories-details/:chargerId",
                         element: <AccessoriesDetails />,
-                    }, {
+                    },
+                    {
                         path: "accessories-booking-list",
                         element: <AccessoriesBookingList />,
-                    }, {
+                    },
+                    {
                         path: "accessories-booking-details/:chargerId",
                         element: <AccessoriesBookingDetails />,
-                    }, {
+                    },
+                    {
                         path: "accessories-add",
                         element: <AddAccessory />,
-                    }, {
+                    },
+                    {
                         path: "accessories-edit/:chargerId",
                         element: <EditAccessory />,
-                    }, {
+                    },
+                    {
                         path: "charger-installation-list",
                         element: <ChargerInstallationList />,
-                    }, {
+                    },
+                    {
                         path: "charger-installation-details/:requestId",
                         element: <ChargerInstallationDetails />,
-                    }, {
+                    },
+                    {
                         path: "ev-charger-brand-list",
                         element: <EvChargerBrandList />,
                     },
