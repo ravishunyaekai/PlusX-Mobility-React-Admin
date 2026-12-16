@@ -126,8 +126,8 @@ const EVOfflineleads = () => {
     const handleReasonChange = (e) => {
         setReason(e.target.value);
     };
-    const handleRoadAssistanceBookingDetails = (id) => navigate(`/electric/mobile-ev-charging/ev-offline-lead-details/${id}`)
-    const handleRoadAssistanceEditBookingDetails = (id) => {
+    const handleMobileEVBookingDetails = (id) => navigate(`/electric/mobile-ev-charging/ev-offline-lead-details/${id}`)
+    const handleMobileEVEditBookingDetails = (id) => {
         console.log('Edit ID:', id);
 
         if (!id) {
@@ -182,13 +182,13 @@ const EVOfflineleads = () => {
             rowSelected,
             ...appliedFilters,
         };
-        postRequestWithToken('ev-road-assistance-offline-booking-list', obj, async (response) => {
+        postRequestWithToken('portable-charging-offline-booking-list', obj, async (response) => {
             if (response.code === 200) {
                 setChargerBookingList(response?.data);
                 setTotalPages(response?.total_page || 1);
                 setTotalCount(response?.total || 0)
             } else {
-                console.log('error in ev-road-assistance-offline-booking-list', response);
+                console.log('error in portable-charging-offline-booking-list', response);
             }
             setLoading(false);
         });
@@ -339,9 +339,9 @@ const EVOfflineleads = () => {
                                         return (
                                             <div className="editButtonSection">
                                                 {/* View Button (Always Displayed) */}
-                                                <img src={View} alt="view" className="viewButton" onClick={() => handleRoadAssistanceBookingDetails(data.request_id)} />
+                                                <img src={View} alt="view" className="viewButton" onClick={() => handleMobileEVBookingDetails(data.request_id)} />
                                                 {/* Edit Button (Always Displayed) */}
-                                                <img src={Edit} alt="Edit" className="viewButton" onClick={() => handleRoadAssistanceEditBookingDetails(data.request_id)} />
+                                                <img src={Edit} alt="Edit" className="viewButton" onClick={() => handleMobileEVEditBookingDetails(data.request_id)} />
 
                                             </div>
                                         );

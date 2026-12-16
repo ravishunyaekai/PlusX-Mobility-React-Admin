@@ -43,7 +43,7 @@ const EVOfflineBookingDetails = () => {
             email: userDetails?.email,
             request_id: request_id
         };
-        postRequestWithToken('ev-road-assistance-offline-booking-details', obj, (response) => {
+        postRequestWithToken('portable-charging-offline-booking-details', obj, (response) => {
             if (response.code === 200) {
                 setBookingDetails(response?.data?.booking || {});
                 setHistory(response?.data?.history);

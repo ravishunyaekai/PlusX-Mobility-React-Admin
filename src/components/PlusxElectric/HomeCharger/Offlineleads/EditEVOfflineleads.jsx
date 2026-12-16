@@ -477,11 +477,11 @@ const EditEVOfflineleads = () => {
         setVanListLoading(true);
 
         postRequestWithToken(
-            'all-rsa-van-list',
+            'offline-masters-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance',
+                service_type: 'Mobile EV Charging',
             },
             (response) => {
                 if (

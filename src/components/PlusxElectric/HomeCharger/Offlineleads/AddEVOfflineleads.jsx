@@ -807,7 +807,7 @@ const AddEVOfflineleads = () => {
         setVehicleListLoading(true);
 
         postRequestWithToken(
-            'vehicle-brand-list',
+            'offline-masters-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id
@@ -820,7 +820,7 @@ const AddEVOfflineleads = () => {
                 ) {
 
                     const normalizedVehicles =
-                        normalizeVehicleData(response?.data ?? []);
+                        normalizeVehicleData(response?.vehicleList ?? []);
 
                     setVehicleList(normalizedVehicles);
 
@@ -1165,34 +1165,39 @@ const AddEVOfflineleads = () => {
 
         if (!isBookingCompleted) {
 
-            if (!hasPhone && !hasEmail) {
+            // if (!hasPhone && !hasEmail) {
+
+            //     newErrors.phoneNumber =
+            //         'Please enter either Phone Number or Email ID.';
+
+            //     newErrors.emailId =
+            //         'Please enter either Phone Number or Email ID.';
+            // }
+
+            // if (!leadStatus?.value) {
+            //     newErrors.leadStatus =
+            //         'Lead Status is required.';
+            // }
+
+            // if (
+            //     leadStatus?.value === 'NC' &&
+            //     !reasonForNonConversion?.value
+            // ) {
+            //     newErrors.reasonForNonConversion =
+            //         'Reason for Non-Conversion is required.';
+            // }
+
+            // if (
+            //     reasonForNonConversion?.value === 'other' &&
+            //     !leadRemarks.trim()
+            // ) {
+            //     newErrors.leadRemarks =
+            //         'Remarks / Notes are required.';
+            // }
+            if (!hasPhone) {
 
                 newErrors.phoneNumber =
-                    'Please enter either Phone Number or Email ID.';
-
-                newErrors.emailId =
-                    'Please enter either Phone Number or Email ID.';
-            }
-
-            if (!leadStatus?.value) {
-                newErrors.leadStatus =
-                    'Lead Status is required.';
-            }
-
-            if (
-                leadStatus?.value === 'NC' &&
-                !reasonForNonConversion?.value
-            ) {
-                newErrors.reasonForNonConversion =
-                    'Reason for Non-Conversion is required.';
-            }
-
-            if (
-                reasonForNonConversion?.value === 'other' &&
-                !leadRemarks.trim()
-            ) {
-                newErrors.leadRemarks =
-                    'Remarks / Notes are required.';
+                    'Please enter Phone Number';
             }
 
             if (
@@ -1398,314 +1403,125 @@ const AddEVOfflineleads = () => {
     // =====================================================
 
     const handleSubmit = (e) => {
-
         e.preventDefault();
-
         if (loading) return;
-
         if (!validateForm()) {
-
             toast.error('Some fields are missing.');
-
             return;
         }
-
         setLoading(true);
 
         const formData = new FormData();
-
         const appendIfSet = (key, value) => {
-
-            if (
-                value !== undefined &&
-                value !== null &&
-                value !== ''
-            ) {
+            if (value !== undefined && value !== null && value !== '') {
                 formData.append(key, value);
             }
         };
 
-        // =================================================
-        // COMMON DETAILS
-        // =================================================
+        // Booking details
+        appendIfSet('status', isBookingCompleted ? 'completed' : 'not completed');
+        appendIfSet('is_booking_completed', isBookingCompleted ? 'Yes' : 'No');
 
-        formData.append(
-            'status',
-            isBookingCompleted ? 'completed' : 'not completed'
-        );
+        appendIfSet('charging_package_id', selectedPackage?.value);
+        appendIfSet('charging_package_name', selectedPackage?.label);
 
-        formData.append(
-            'is_booking_completed',
-            isBookingCompleted ? 'Yes' : 'No'
-        );
-        // =================================================
-        // CHARGING PACKAGE DETAILS
-        // =================================================
+        // User details
+        appendIfSet('userId', userDetails?.user_id);
+        appendIfSet('email', userDetails?.email);
+        appendIfSet('country_code', countryCode || '+91');
 
-        appendIfSet(
-            'charging_package_id',
-            selectedPackage?.value
-        );
-
-        appendIfSet(
-            'charging_package_name',
-            selectedPackage?.label
-        );
-
-        formData.append('userId', userDetails?.user_id ?? '');
-        formData.append('email', userDetails?.email ?? '');
-
-        formData.append(
-            'country_code',
-            countryCode || '+91'
-        );
-
-        // =================================================
-        // LEAD DETAILS
-        // =================================================
-
+        // Lead details
         if (!isBookingCompleted) {
-
-            appendIfSet(
-                'lead_status',
-                leadStatus?.value
-            );
-
-            appendIfSet(
-                'reason_for_non_conversion',
-                reasonForNonConversion?.value
-            );
+            appendIfSet('lead_status', leadStatus?.value);
+            appendIfSet('reason_for_non_conversion', reasonForNonConversion?.value);
 
             if (reasonForNonConversion?.value === 'other') {
-                appendIfSet(
-                    'lead_remarks',
-                    leadRemarks.trim()
-                );
+                appendIfSet('lead_remarks', leadRemarks.trim());
             }
         }
 
-        // =================================================
-        // CUSTOMER DETAILS
-        // =================================================
+        // Customer details
+        appendIfSet('customer_name', customerName.trim());
+        appendIfSet('mobile_no', phoneNumber.trim());
+        appendIfSet('email_id', emailId.trim());
+        appendIfSet('state', state?.value);
+        appendIfSet('city', city?.value);
 
-        appendIfSet(
-            'customer_name',
-            customerName.trim()
-        );
+        // Booking information
+        appendIfSet('booking_date', bookingDate);
+        appendIfSet('location_link', locationLink.trim());
+        appendIfSet('address', address.trim());
+        appendIfSet('price', price);
 
-        appendIfSet(
-            'mobile_no',
-            phoneNumber.trim()
-        );
+        // Vehicle details
+        appendIfSet('vehicle_make', vehicleMake?.value);
+        appendIfSet('vehicle_model', vehicleModel?.value);
+        appendIfSet('battery_level', batteryLevel?.value);
+        appendIfSet('jump_start_required', jumpStartRequired?.value);
 
-        appendIfSet(
-            'email_id',
-            emailId.trim()
-        );
-
-        appendIfSet(
-            'state',
-            state?.value
-        );
-
-        appendIfSet(
-            'city',
-            city?.value
-        );
-
-        appendIfSet(
-            'booking_date',
-            bookingDate
-        );
-
-        appendIfSet(
-            'location_link',
-            locationLink.trim()
-        );
-
-        appendIfSet(
-            'address',
-            address.trim()
-        );
-
-        appendIfSet(
-            'price',
-            price
-        );
-
-        // =================================================
-        // VEHICLE DETAILS
-        // =================================================
-
-        appendIfSet(
-            'vehicle_make',
-            vehicleMake?.value
-        );
-
-        appendIfSet(
-            'vehicle_model',
-            vehicleModel?.value
-        );
-
-        appendIfSet(
-            'battery_level',
-            batteryLevel?.value
-        );
-
-        appendIfSet(
-            'jump_start_required',
-            jumpStartRequired?.value
-        );
-
-        // =================================================
-        // BOOKING STATUS
-        // =================================================
-
-        appendIfSet(
-            'booking_status',
-            bookingStatus?.value
-        );
-
-        // =================================================
-        // CANCELLATION DETAILS
-        // =================================================
+        // Booking status
+        appendIfSet('booking_status', bookingStatus?.value);
 
         if (bookingStatus?.value === 'cancelled') {
-
-            appendIfSet(
-                'cancellation_remarks',
-                cancellationRemarks.trim()
-            );
-
+            appendIfSet('cancellation_remarks', cancellationRemarks.trim());
         } else {
-
-            // =================================================
-            // PAYMENT DETAILS
-            // =================================================
-
-            appendIfSet(
-                'mode_of_payment',
-                paymentMode?.value
-            );
+            // Payment details
+            appendIfSet('mode_of_payment', paymentMode?.value);
 
             if (paymentMode?.value) {
-                formData.append('payment_status', 'Paid');
+                appendIfSet('payment_status', 'Paid');
             }
 
-            // =================================================
-            // DRIVER DETAILS
-            // =================================================
-
+            // Driver details
             const selectedDriver = driverOptions.find(
-                (driver) =>
-                    driver.value === bookingCompletedBy
+                (driver) => driver.value === bookingCompletedBy
             );
 
-            appendIfSet(
-                'booking_completed_by',
-                selectedDriver?.value
-            );
+            appendIfSet('booking_completed_by', selectedDriver?.value);
 
-            appendIfSet(
-                'driver_name',
-                selectedDriver?.value
-            );
+            appendIfSet('driver_name', selectedDriver?.value);
+            appendIfSet('rsa_id', selectedDriver?.rsa_id);
 
-            appendIfSet(
-                'rsa_id',
-                selectedDriver?.rsa_id
-            );
-
-            // =================================================
-            // COMPLETED DATE
-            // =================================================
-
-            if (
-                bookingStatus?.value === 'completed' &&
-                bookingCompletedDate
-            ) {
-                formData.append(
+            if (bookingStatus?.value === 'completed' && bookingCompletedDate) {
+                appendIfSet(
                     'booking_completed_date',
                     bookingCompletedDate
                 );
             }
 
-            // =================================================
-            // PAYMENT PROOF
-            // =================================================
-
+            // Payment proof files
             paymentProof.forEach((file) => {
-                formData.append(
-                    'proof_of_transaction',
-                    file
-                );
+                appendIfSet('proof_of_transaction', file);
             });
         }
 
-        // =================================================
-        // SERVICE TERMS AND CONDITIONS
-        // =================================================
-
+        // Service terms and conditions
         if (showServiceTnC) {
-
             serviceTnC.forEach((file) => {
-                formData.append(
-                    'service_terms_condition',
-                    file
-                );
+                appendIfSet('service_terms_condition', file);
             });
         }
 
-        // =================================================
-        // VAN DETAILS
-        // =================================================
-
+        // Van / POD details
         if (showVanField) {
             appendIfSet('podId', bookingVan);
         }
 
-        // =================================================
-        // API CALL
-        // =================================================
-
+        // API call
         postRequestWithTokenAndFile(
-            'ev-road-assistance-add-offline-booking',
+            'portable-charging-add-offline-booking',
             formData,
-            async (response) => {
-
-                if (
-                    response?.code === 200 ||
-                    response?.status === 1
-                ) {
-
-                    toast.success(
-                        response?.message ||
-                        'Booking added successfully.'
-                    );
+            (response) => {
+                if (response?.code === 200 || response?.status === 1) {
+                    toast.success(response?.message?.[0] || response?.message || 'Booking added successfully.');
 
                     setTimeout(() => {
-
                         setLoading(false);
-
-                        navigate(
-                            '/electric/ev-road-assistance/rsa-offline-leads'
-                        );
-
+                        navigate('/electric/mobile-ev-charging/ev-offline-leads');
                     }, 1000);
-
                 } else {
-
-                    toast.error(
-                        response?.message?.[0] ||
-                        response?.message ||
-                        'Something went wrong.'
-                    );
-
-                    console.log(
-                        'Error in add offline lead API:',
-                        response
-                    );
-
+                    toast.error(response?.message?.[0] || response?.message || 'Something went wrong.');
+                    console.error('Error in add offline lead API:',response);
                     setLoading(false);
                 }
             }
@@ -1729,10 +1545,7 @@ const AddEVOfflineleads = () => {
     // =====================================================
 
     const handleCancel = () => {
-
-        navigate(
-            '/electric/ev-road-assistance/rsa-offline-leads'
-        );
+        navigate('/electric/mobile-ev-charging/ev-offline-leads');
     };
 
     // =====================================================
