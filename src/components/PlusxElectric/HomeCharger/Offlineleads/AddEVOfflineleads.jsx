@@ -1422,8 +1422,8 @@ const AddEVOfflineleads = () => {
         appendIfSet('status', isBookingCompleted ? 'completed' : 'not completed');
         appendIfSet('is_booking_completed', isBookingCompleted ? 'Yes' : 'No');
 
-        appendIfSet('charging_package_id', selectedPackage?.value);
-        appendIfSet('charging_package_name', selectedPackage?.label);
+        appendIfSet('package_id', selectedPackage?.value);
+        appendIfSet('package_name', selectedPackage?.label);
 
         // User details
         appendIfSet('userId', userDetails?.user_id);

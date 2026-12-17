@@ -1,24 +1,28 @@
+
 import { useEffect, useState } from 'react';
 import List from '../../../SharedComponent/List/List';
 import SubHeader from '../../../SharedComponent/SubHeader/SubHeader';
 import Pagination from '../../../SharedComponent/Pagination/Pagination';
 import { postRequestWithToken } from '../../../../api/Requests';
-import moment from 'moment'; 
+import moment from 'moment';
+
 import AddDriver from '../../../../assets/images/AddDriver.svg';
 import Cancel from '../../../../assets/images/Cancel.svg';
 import Alert from '../../../../assets/images/Alert.svg';
-import View from '../../../../assets/images/ViewEye.svg'
-import ModalAssign from '../../../SharedComponent/BookingDetails/ModalAssign.jsx'
-import { toast, ToastContainer } from "react-toastify";
+import View from '../../../../assets/images/ViewEye.svg';
+
+import ModalAssign from '../../../SharedComponent/BookingDetails/ModalAssign.jsx';
+import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+
 import { useNavigate } from 'react-router-dom';
 import Custommodal from '../../../SharedComponent/CustomModal/CustomModal.jsx';
-import Loader from "../../../SharedComponent/Loader/Loader";
+import Loader from '../../../SharedComponent/Loader/Loader';
 import EmptyList from '../../../SharedComponent/EmptyList/EmptyList.jsx';
-import { utils, writeFile } from 'xlsx';
+
 import axios from 'axios';
 import { Tooltip } from 'react-tooltip';
-// import 'react-tooltip/dist/react-tooltip.css';
+import CustomVanModal from '../../../SharedComponent/CustomModal/CustomVanModal.jsx';
 
 const statusMapping = {
     'CNF': 'Booking Confirmed',
@@ -64,13 +68,16 @@ const ChargerBookingList = () => {
     const navigate                                    = useNavigate();
     const [chargerBookingList, setChargerBookingList] = useState([]);
     const [rsaList, setRsaList]                       = useState([]);
+    const [vanList, setVanList]                       = useState([]);
     const [currentPage, setCurrentPage]               = useState(1);
     const [totalPages, setTotalPages]                 = useState(1);
     const [totalCount, setTotalCount]                 = useState(1);
     const [filters, setFilters]                       = useState({start_date: null,end_date: null});
     const [scheduleFilters, setScheduleFilters]       = useState({start_date: null,end_date: null});
     const [isModalOpen, setIsModalOpen]               = useState(false);
+    const [isVanModalOpen, setIsVanModalOpen]         = useState(false);
     const [selectedBookingId, setSelectedBookingId]   = useState(null);
+    const [selectedVanId, setSelectedVanId]           = useState(null);
     const [selectedDriverId, setSelectedDriverId]     = useState(null);
     const [selectedRiderId, setSelectedRiderId]       = useState(null);
     const [showPopup, setShowPopup]                   = useState(false);
@@ -147,19 +154,29 @@ const ChargerBookingList = () => {
             // }
         }); */
     };
+
     useEffect(() => {
         if (!userDetails || !userDetails.access_token) {
             navigate('/login');
             return;
         }
+
         allAreaList();
     }, []);
-    const fetchList = (page, appliedFilters = {}, scheduleFilters = {}, areaSelected='', rowSelected=10) => {
-        if (page === 1 && Object.keys(appliedFilters).length === 0) {
-            setLoading(false);
-        } else {
-            setLoading(true);
-        } 
+
+    // -----------------------------------------
+    // FETCH BOOKING LIST
+    // -----------------------------------------
+
+    const fetchList = (
+        page,
+        appliedFilters = {},
+        scheduleFilters = {},
+        areaSelected = '',
+        rowSelected = 10
+    ) => {
+        setLoading(true);
+
         const obj = {
             userId  : userDetails?.user_id,
             email   : userDetails?.email,
@@ -169,51 +186,100 @@ const ChargerBookingList = () => {
             areaSelected,
             rowSelected,
         };
-        postRequestWithToken('charger-booking-list', obj, async (response) => {
-            if (response.code === 200) {
-                // console.log(response?.data);
-                setChargerBookingList(response?.data);
-                setTotalPages(response?.total_page || 1);
-                setTotalCount(response?.total || 1)
-            } else {
-                console.log('error in charger-booking-list api', response);
+
+        postRequestWithToken(
+            'charger-booking-list',
+            obj,
+            async (response) => {
+                if (response.code === 200) {
+                    setChargerBookingList(response?.data || []);
+                    setTotalPages(response?.total_page || 1);
+                    setTotalCount(response?.total || 0);
+                } else {
+                    console.log(
+                        'Error in charger-booking-list API:',
+                        response
+                    );
+
+                    setChargerBookingList([]);
+                    setTotalPages(1);
+                    setTotalCount(0);
+                }
+
+                setLoading(false);
             }
-            setLoading(false);
-        });
+        );
     };
+
     useEffect(() => {
         if (!userDetails || !userDetails.access_token) {
             navigate('/login');
             return;
         }
-        fetchList(currentPage, filters, scheduleFilters, areaSelected, rowSelected);
-    }, [currentPage, filters, scheduleFilters, areaSelected, rowSelected]);
+
+        fetchList(
+            currentPage,
+            filters,
+            scheduleFilters,
+            areaSelected,
+            rowSelected
+        );
+    }, [
+        currentPage,
+        filters,
+        scheduleFilters,
+        areaSelected,
+        rowSelected,
+    ]);
+
+    // -----------------------------------------
+    // PAGINATION
+    // -----------------------------------------
 
     const handlePageChange = (pageNumber) => {
         setCurrentPage(pageNumber);
     };
-    
+
+    // -----------------------------------------
+    // FILTERS
+    // -----------------------------------------
+
     const fetchFilteredData = (newFilters = {}) => {
         setFilters(newFilters);
         setCurrentPage(1);
     };
+
     const scheduleFilteredData = (newFilters = {}) => {
         setScheduleFilters(newFilters);
         setCurrentPage(1);
     };
+
+    // -----------------------------------------
+    // DRIVER ASSIGNMENT
+    // -----------------------------------------
+
     const openModal = (bookingId) => {
         const rsaObj = {
-            userId       : userDetails?.user_id,
-            email        : userDetails?.email,
-            service_type : 'Mobile EV Charging',
+            userId: userDetails?.user_id,
+            email: userDetails?.email,
+            service_type: 'Mobile EV Charging',
         };
-        postRequestWithToken('all-rsa-list', rsaObj, async(response) => {
-            if (response.code === 200) {
-                setRsaList(response?.data) 
-            } else {
-                console.log('error in rsa-listt api', response);
+
+        postRequestWithToken(
+            'all-rsa-list',
+            rsaObj,
+            async (response) => {
+                if (response.code === 200) {
+                    setRsaList(response?.data || []);
+                } else {
+                    console.log(
+                        'Error in RSA list API:',
+                        response
+                    );
+                }
             }
-        })
+        );
+
         setSelectedBookingId(bookingId);
         setIsModalOpen(true);
     };
@@ -221,181 +287,604 @@ const ChargerBookingList = () => {
     const closeModal = () => {
         setIsModalOpen(false);
         setSelectedBookingId(null);
-        setSelectedRiderId(null)
+        setSelectedDriverId(null);
+        setSelectedRiderId(null);
     };
+
+    const openVanModal = (VanId) => {
+        const vanObj = {
+            userId: userDetails?.user_id,
+            email: userDetails?.email,
+            service_type: 'Mobile EV Charging',
+        };
+
+        postRequestWithToken(
+            'all-van-list',
+            vanObj,
+            async (response) => {
+                if (response.code === 200) {
+                    setVanList(response?.data || []);
+                } else {
+                    console.log(
+                        'Error in Van list API:',
+                        response
+                    );
+                }
+            }
+        );
+
+        setSelectedVanId(VanId);
+        setIsVanModalOpen(true);
+    };
+
+    const closeVanModal = () => {
+        setIsVanModalOpen(false);
+        setSelectedVanId(null);
+        setSelectedDriverId(null);
+        setSelectedRiderId(null);
+    };
+
     const handleDriverSelect = (driver) => {
         setSelectedDriverId(driver);
     };
 
+    const handleVanSelect = (Van) => {
+        setSelectedVanId(Van);
+    };
+
     const assignDriver = () => {
-        const obj = {
-            userId     : userDetails?.user_id,
-            email      : userDetails?.email,
-            rsa_id     : selectedDriverId, 
-            booking_id : selectedBookingId
+        if (!selectedDriverId) {
+            toast('Please select a driver.', {
+                type: 'error',
+            });
+            return;
         }
-        postRequestWithToken('/charger-booking-assign', obj, async(response) => {
-            if (response.code === 200) {
-                setSelectedBookingId(null);
-                setSelectedRiderId(null)
-                setIsModalOpen(false);
-                toast(response.message || response.message[0], {type:'success'})
-                setTimeout(() => {
-                    fetchList(currentPage, filters, scheduleFilters);
-                }, 1000);
-            } else {
-                toast(response.message || response.message[0], {type:'error'})
-                // alert(response.message || response.message[0])
-                console.log('error in/charger-booking-assign api', response);
+
+        const obj = {
+            userId: userDetails?.user_id,
+            email: userDetails?.email,
+            rsa_id: selectedDriverId,
+            booking_id: selectedBookingId,
+        };
+
+        postRequestWithToken(
+            '/charger-booking-assign',
+            obj,
+            async (response) => {
+                if (response.code === 200) {
+                    setSelectedBookingId(null);
+                    setSelectedRiderId(null);
+                    setSelectedDriverId(null);
+                    setIsModalOpen(false);
+
+                    toast(
+                        response.message?.[0] ||
+                        response.message ||
+                        'Driver assigned successfully.',
+                        {
+                            type: 'success',
+                        }
+                    );
+
+                    setTimeout(() => {
+                        fetchList(
+                            currentPage,
+                            filters,
+                            scheduleFilters,
+                            areaSelected,
+                            rowSelected
+                        );
+                    }, 1000);
+                } else {
+                    toast(
+                        response.message?.[0] ||
+                        response.message ||
+                        'Unable to assign driver.',
+                        {
+                            type: 'error',
+                        }
+                    );
+
+                    console.log(
+                        'Error in charger-booking-assign API:',
+                        response
+                    );
+                }
             }
-        })
-    }
-    const handleDownloadClick = async() => {
-        const { start_date, end_date, status, search_text } = filters;
-        
-        let url = process.env.REACT_APP_SERVER_URL+'admin/pod-booking-list-download';
-        // Append query parameters only if they are not null or undefined
+        );
+    };
+
+    const assignVan = () => {
+        if (!selectedVanId) {
+            toast('Please select a Van.', {
+                type: 'error',
+            });
+            return;
+        }
+
+        const obj = {
+            userId: userDetails?.user_id,
+            email: userDetails?.email,
+            rsa_id: selectedVanId,
+            booking_id: selectedBookingId,
+        };
+
+        postRequestWithToken(
+            '/charger-booking-assign',
+            obj,
+            async (response) => {
+                if (response.code === 200) {
+                    setSelectedBookingId(null);
+                    setSelectedRiderId(null);
+                    setSelectedDriverId(null);
+                    setIsModalOpen(false);
+
+                    toast(
+                        response.message?.[0] ||
+                        response.message ||
+                        'Driver assigned successfully.',
+                        {
+                            type: 'success',
+                        }
+                    );
+
+                    setTimeout(() => {
+                        fetchList(
+                            currentPage,
+                            filters,
+                            scheduleFilters,
+                            areaSelected,
+                            rowSelected
+                        );
+                    }, 1000);
+                } else {
+                    toast(
+                        response.message?.[0] ||
+                        response.message ||
+                        'Unable to assign driver.',
+                        {
+                            type: 'error',
+                        }
+                    );
+
+                    console.log(
+                        'Error in charger-booking-assign API:',
+                        response
+                    );
+                }
+            }
+        );
+    };
+
+    // -----------------------------------------
+    // DOWNLOAD EXCEL
+    // -----------------------------------------
+
+    const handleDownloadClick = async () => {
+        const {
+            start_date,
+            end_date,
+            status,
+            search_text,
+        } = filters;
+
+        let url =
+            process.env.REACT_APP_SERVER_URL +
+            'admin/pod-booking-list-download';
+
         const params = new URLSearchParams();
-        if (start_date) params.append('start_date', start_date);
-        if (end_date) params.append('end_date', end_date);
-        if (status) params.append('status', status);
-        if (search_text) params.append('search_text', search_text);
-        if (scheduleFilters?.start_date) params.append('scheduled_start_date', scheduleFilters.start_date);
-        if (scheduleFilters?.end_date) params.append('scheduled_end_date', scheduleFilters.end_date);
-    
-        // If any query parameters were added, append them to the URL
+
+        if (start_date) {
+            params.append('start_date', start_date);
+        }
+
+        if (end_date) {
+            params.append('end_date', end_date);
+        }
+
+        if (status) {
+            params.append('status', status);
+        }
+
+        if (search_text) {
+            params.append('search_text', search_text);
+        }
+
+        if (scheduleFilters?.start_date) {
+            params.append(
+                'scheduled_start_date',
+                scheduleFilters.start_date
+            );
+        }
+
+        if (scheduleFilters?.end_date) {
+            params.append(
+                'scheduled_end_date',
+                scheduleFilters.end_date
+            );
+        }
+
         if (params.toString()) {
             url += `?${params.toString()}`;
         }
+
         try {
-            // const response = await axios.get(url, { responseType: 'blob' });
-            const response = await axios.get(url, { responseType: 'blob', headers : {"authorization" : process.env.REACT_APP_Authorization, } });
+            const response = await axios.get(url, {
+                responseType: 'blob',
+                headers: {
+                    authorization:
+                        process.env.REACT_APP_Authorization,
+                },
+            });
 
             const blob = new Blob([response.data], {
-                type : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             });
-            const link    = document.createElement('a');
-            link.href     = window.URL.createObjectURL(blob);
-            link.download = 'pod_booking_list.xlsx';
-            link.click(); 
+
+            const link = document.createElement('a');
+
+            link.href = window.URL.createObjectURL(blob);
+            link.download = 'mobile_ev_charging_booking_list.xlsx';
+
+            link.click();
+
+            window.URL.revokeObjectURL(link.href);
         } catch (error) {
             console.error('Error downloading file:', error);
-        }      
-    }
-    const handleArea = (valaa) =>{
+
+            toast('Download failed.', {
+                type: 'error',
+            });
+        }
+    };
+
+    // -----------------------------------------
+    // AREA AND ROW SELECTION
+    // -----------------------------------------
+
+    const handleArea = (valaa) => {
         setAreaSelected(valaa);
         setCurrentPage(1);
-    }
+    };
+
     const handleRowperPagePage = (limit) => {
         setARowSelected(limit);
+        setCurrentPage(1);
     };
-    return (
-        <div className='main-container'>
-            <SubHeader
-                heading              = "Mobile EV Charging Booking List"
-                fetchFilteredData    = {fetchFilteredData}
-                dynamicFilters       = {dynamicFilters}
-                filterValues         = {filters}
-                searchTerm           = {searchTerm}
-                count                = {totalCount}
-                setDownloadClicked   = {setDownloadClicked}
-                // handleDownloadClick  = {handleDownloadClick}  
-                scheduleDateChange   = {scheduleFilteredData}
-                scheduleFilters      = {scheduleFilters}
-                areaOptions          = {areaOptions}
-                areaSelected         = {areaSelected}
-                handleArea           = {handleArea}
-                rowOptions           = {rowOptions}
-                rowSelected          = {rowSelected}
-                handleRowperPagePage = {handleRowperPagePage}
-            />
-            <ToastContainer />
-            
-            {loading ? <Loader /> :
-                chargerBookingList.length === 0 ? (
-                    <EmptyList
-                        tableHeaders={["Booking Date", "Schedule Date", "Schedule Time", "Booking ID", "Customer Name", "City", "Status", "Driver Name", "Driver Assign", "Action", ""]}
-                        message="No data available"
+
+    // -----------------------------------------
+    // TABLE COLUMNS
+    // -----------------------------------------
+
+    const tableHeaders = [
+        'Booking Date',
+        'Schedule Date',
+        'Schedule Time',
+        'Booking ID',
+        'Customer Name',
+        'City',
+        'Status',
+        'Driver Name',
+        'Driver Assign',
+        'Action',
+        '',
+    ];
+
+    const keyMapping = [
+        {
+            key: 'created_at',
+            label: 'Date & Time',
+            format: (date) =>
+                date ? moment(date).format('DD MMM YYYY') : '-',
+        },
+
+        {
+            key: 'slot_date',
+            label: 'Schedule Date',
+            format: (date) =>
+                date ? moment(date).format('DD MMM YYYY') : '-',
+        },
+
+        {
+            key: 'slot_time',
+            label: 'Schedule Time',
+            format: (time) =>
+                time ? moment(time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A') : '-',
+        },
+
+        // Booking ID with Rescheduled and Package Booking labels
+        {
+            key: 'booking_id',
+            label: 'ID',
+            relatedKeys: ['rescheduled_booking'],
+
+            format: (data, key, relatedKeys) => {
+                const bookingId = data[key];
+                const isRescheduled = data[relatedKeys[0]];
+
+                return (
+                    <div
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                        }}
+                    >
+                        <span>{bookingId}</span>
+
+                        {isRescheduled > 0 && (
+                            <span
+                                style={{
+                                    backgroundColor: '#00ffc3',
+                                    color: '#000',
+                                    borderRadius: '4px',
+                                    padding: '2px 6px',
+                                    fontSize: '0.75rem',
+                                    marginTop: '4px',
+                                    display: 'inline-block',
+                                    width: 'fit-content',
+                                }}
+                            >
+                                Rescheduled
+                            </span>
+                        )}
+
+                        {data.package_id?.startsWith('VC') && (
+                            <span
+                                style={{
+                                    backgroundColor: '#00ffc3',
+                                    color: '#000',
+                                    borderRadius: '4px',
+                                    padding: '2px 6px',
+                                    fontSize: '0.75rem',
+                                    marginTop: '4px',
+                                    display: 'inline-block',
+                                    width: '111px',
+                                }}
+                            >
+                                Package Booking
+                            </span>
+                        )}
+                    </div>
+                );
+            },
+        },
+
+        {
+            key: 'user_name',
+            label: 'Customer Name',
+        },
+
+        {
+            key: 'city',
+            label: 'City',
+        },
+
+        {
+            key: 'status',
+            label: 'Status',
+            format: (status) => statusMapping[status] || status,
+        },
+
+        {
+            key: 'rsa_name',
+            label: 'Driver Name',
+        },
+
+        // Driver Assign
+        {
+            key: 'driver_assign',
+            label: 'Driver Assign',
+            relatedKeys: ['status'],
+
+            format: (data, key, relatedKeys) => {
+                const isBookingConfirmed = [
+                    'CNF',
+                    'A',
+                ].includes(data[relatedKeys[0]]);
+
+                return (
+                    isBookingConfirmed &&
+                    userDetails?.departmentId == 1
+                ) ? (
+                    <img
+                        src={AddDriver}
+                        className="logo"
+                        onClick={() => openModal(data.booking_id)}
+                        alt="Assign Driver"
                     />
-                ) : (  // "Service Name", , format : (time) => moment(time).format('hh:mm A')  area
+                ) : null;
+            },
+        },
+
+        // van Assign
+        {
+            key: 'van_assign',
+            label: 'Van Assign',
+            relatedKeys: ['status'],
+
+            format: (data, key, relatedKeys) => {
+                const isBookingConfirmed = [
+                    'CNF',
+                    'A',
+                ].includes(data[relatedKeys[0]]);
+
+                return (
+                    isBookingConfirmed &&
+                    userDetails?.departmentId == 1
+                ) ? (
+                    <img
+                        src={AddDriver}
+                        className="logo"
+                        onClick={() => openVanModal(data.booking_id)}
+                        alt="Assign Van"
+                    />
+                ) : null;
+            },
+        },
+
+        // Action column
+        {
+            key: 'action',
+            label: 'Action',
+            relatedKeys: ['status'],
+
+            format: (data, key, relatedKeys) => {
+                const isCancelable = ![
+                    'C',
+                    'PU',
+                    'RO',
+                ].includes(data[relatedKeys[0]]);
+
+                return (
+                    <div className="editButtonSection">
+
+                        {/* View Button */}
+                        <img
+                            src={View}
+                            alt="view"
+                            onClick={() =>
+                                handleBookingDetails(data.booking_id)
+                            }
+                            className="viewButton"
+                        />
+
+                        {/* Cancel Button */}
+                        {isCancelable &&
+                            userDetails?.departmentId == 1 && (
+                                <img
+                                    src={Cancel}
+                                    alt="cancel"
+                                    onClick={() =>
+                                        handleCancelClick(
+                                            data.booking_id,
+                                            data.rider_id
+                                        )
+                                    }
+                                    className="viewButton"
+                                />
+                            )}
+
+                        {/* Address Alert */}
+                        {data.address_alert && (
+                            <>
+                                <img
+                                    src={Alert}
+                                    alt="alert"
+                                    className="viewButton"
+                                    data-tooltip-id="alert-tooltip"
+                                    data-tooltip-content={
+                                        data.address_alert
+                                    }
+                                />
+
+                                <Tooltip
+                                    id="alert-tooltip"
+                                    style={{
+                                        backgroundColor: '#00ffc3',
+                                        color: '#000',
+                                    }}
+                                />
+                            </>
+                        )}
+                    </div>
+                );
+            },
+        },
+    ];
+
+    // -----------------------------------------
+    // JSX
+    // -----------------------------------------
+
+    return (
+        <div className="main-container">
+
+            <SubHeader
+                heading="Mobile EV Charging Booking List"
+                fetchFilteredData={fetchFilteredData}
+                dynamicFilters={dynamicFilters}
+                filterValues={filters}
+                searchTerm={searchTerm}
+                count={totalCount}
+                setDownloadClicked={setDownloadClicked}
+                handleDownloadClick={handleDownloadClick}
+                scheduleDateChange={scheduleFilteredData}
+                scheduleFilters={scheduleFilters}
+                areaOptions={areaOptions}
+                areaSelected={areaSelected}
+                handleArea={handleArea}
+                rowOptions={rowOptions}
+                rowSelected={rowSelected}
+                handleRowperPagePage={handleRowperPagePage}
+            />
+
+            <ToastContainer />
+
+            {loading ? (
+                <Loader />
+            ) : chargerBookingList.length === 0 ? (
+                <EmptyList
+                    tableHeaders={tableHeaders}
+                    message="No data available"
+                />
+            ) : (
                 <>
                     <List
-                        tableHeaders={["Booking Date", "Schedule Date", "Schedule Time", "Booking ID", "Customer Name", "City", "Status", "Driver Name", "Driver Assign", "Action",""]}
+                        tableHeaders={tableHeaders}
                         listData={chargerBookingList}
                         pageHeading="Mobile EV Charging Booking List"
-                        keyMapping={[
-                            { key: 'created_at', label: 'Date & Time',   format: (date) => moment(date).format('DD MMM YYYY') },
-                            { key: 'slot_date',  label: 'Schedule Date', format: (date) => moment(date).format('DD MMM YYYY') },
-                            { key: 'slot_time',  label: 'Schedule Time', format: (date) => moment(date).format(' hh:mm A') },
-                            // { key: 'booking_id', label: 'ID' },
-                            { key: 'booking_id',label: 'ID', relatedKeys : ['rescheduled_booking'],
-                                format : (data, key, relatedKeys) => {
-                                    const bookingId = data[key];
-                                    const isRescheduled = data[relatedKeys[0]];
-                                
-                                    return (
-                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                        <span>{bookingId}</span>
-                                        {isRescheduled > 0 && (
-                                        <span style={{ backgroundColor: '#00b26b', color: '#fff', borderRadius: '4px', padding: '2px 6px', fontSize: '0.75rem', marginTop: '4px',
-                                            display: 'inline-block', width: 'fit-content' }}>
-                                            Rescheduled
-                                        </span>
-                                        )}
-                                    </div>
-                                    );
-                                }
-                            },
-                            { key: 'user_name',     label: 'Customer Name' }, 
-                            { key: 'city',          label: 'City' }, 
-                            { key: 'status',        label: 'Status', format: (status) => statusMapping[status] || status },                    
-                            { key: 'rsa_name',      label: 'Driver Name' }, 
-                            { key: 'driver_assign', label: 'Driver Assign', relatedKeys: ['status'], 
-                                format: (data, key, relatedKeys) => {
-                                    const isBookingConfirmed = ['CNF', 'A'].includes(data[relatedKeys[0]]);
-                                    return isBookingConfirmed ? (
-                                        <img src={AddDriver} className={"logo"} onClick={() => openModal(data.booking_id)} alt="Assign Driver" />
-                                    ) : null;
-                                }
-                            },
-                            { key: 'action', label: 'Action', relatedKeys: ['status'], 
-                                format: (data, key, relatedKeys) => {
-                                    // const isCancelable = data[relatedKeys[0]] !== 'C'; 
-                                    const isCancelable = !['C', 'PU', 'RO'].includes(data[relatedKeys[0]]);
-                            
-                                    return (
-                                        <div className="editButtonSection">
-                                            {/* View Button (Always Displayed) */}
-                                            <img src={View} alt="view" onClick={() => handleBookingDetails(data.booking_id)} className="viewButton" />
-                            
-                                            {/* Cancel Button (Displayed Conditionally) */}
-                                            {isCancelable && userDetails.departmentId == 1 && (
-                                                <img src={Cancel} alt="cancel" onClick={() => handleCancelClick(data.booking_id, data.rider_id)} className="viewButton" />
-                                            )}
-                                            {/* Alert Icon */}
-                                            {data.address_alert && (<>
-                                                <img src={Alert} alt="alert" className="viewButton" data-tooltip-id="alert-tooltip" data-tooltip-content={data.address_alert} />
-                                                <Tooltip id="alert-tooltip" style={{backgroundColor: "#00b26b", color: "#fff"}} />
-                                                </>
-                                            )}
-                                        </div>
-                                    );
-                                }
-                            }                           
-                        ]}
+                        keyMapping={keyMapping}
                     />
-                    <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
+
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                    />
                 </>
             )}
 
-            <Custommodal isOpen={isModalOpen} onClose={closeModal} driverList={rsaList} bookingId= {selectedBookingId} onSelectDriver={handleDriverSelect} onAssignDriver={assignDriver} />
+            {/* Driver Assignment Modal */}
+            <Custommodal
+                isOpen={isModalOpen}
+                onClose={closeModal}
+                driverList={rsaList}
+                bookingId={selectedBookingId}
+                onSelectDriver={handleDriverSelect}
+                onAssignDriver={assignDriver}
+            />
+            <CustomVanModal
+                isOpen={isVanModalOpen}
+                onClose={closeVanModal}
+                driverList={vanList}
+                bookingId={selectedVanId}
+                onSelectDriver={handleVanSelect}
+                onAssignDriver={assignVan}
+            />
 
+            {/* Cancellation Modal */}
             {showPopup && (
-                <ModalAssign isOpen={showPopup} onClose={handleClosePopup} onAssign={handleConfirmCancel} buttonName = 'Submit'>
-                    <div className="modalHeading">Reason for Cancellation</div>
-                    <textarea id="reason" placeholder="Enter reason" className="modal-textarea" rows="4" value={reason} onChange={handleReasonChange} />
+                <ModalAssign
+                    isOpen={showPopup}
+                    onClose={handleClosePopup}
+                    onAssign={handleConfirmCancel}
+                    buttonName="Submit"
+                >
+                    <div className="modalHeading">
+                        Reason for Cancellation
+                    </div>
+
+                    <textarea
+                        id="reason"
+                        placeholder="Enter reason"
+                        className="modal-textarea"
+                        rows="4"
+                        value={reason}
+                        onChange={handleReasonChange}
+                    />
                 </ModalAssign>
             )}
+
         </div>
     );
 };
