@@ -66,6 +66,7 @@ const EVOfflineBookingDetails = () => {
         bookingIdTitle: "Booking ID",
         customerDetailsTitle: "Customer Details",
         driverDetailsTitle: "Driver Details",
+        packageDetailsTitle: "Package Details",
     };
     let rsa_data = (bookingDetails?.rsa_data != null) ? bookingDetails?.rsa_data.split(",") : [];
     const content = {
@@ -81,6 +82,12 @@ const EVOfflineBookingDetails = () => {
         customerEmail: bookingDetails?.email,
         customerContact: `${bookingDetails?.country_code} ${bookingDetails?.contact_no}`,
         imageUrl: bookingDetails?.imageUrl,
+        packageId: bookingDetails?.package_id,
+        packageName: bookingDetails?.package_name,
+        packagePrice: bookingDetails?.package_price,
+        packageServiceFee: bookingDetails?.package_service_fee,
+        packageChargingCapacity: bookingDetails?.package_charging_capacity,
+        packageDescription: bookingDetails?.package_description,
     };
     const sectionTitles1 = {
         bookingStatus: "Booking Status",
@@ -135,7 +142,7 @@ const EVOfflineBookingDetails = () => {
         <div className='main-container'>
             {loading ? <Loader /> :
                 <>
-                    <BookingDetailsHeader content={content} titles={headerTitles} sectionContent={sectionContent1} type='evRoadAssitanceOfflineBooking' feedBack={feedBack} />
+                    <BookingDetailsHeader content={content} titles={headerTitles} sectionContent={sectionContent1} type='evChargingeOfflineBooking' feedBack={feedBack} />
                     <div className={styles.bookingDetailsSection}>
                         <BookingLeftDetails
                             titles={sectionTitles2}

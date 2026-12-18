@@ -299,7 +299,7 @@ const ChargerBookingList = () => {
         };
 
         postRequestWithToken(
-            'all-van-list',
+            'all-ev-van-list',
             vanObj,
             async (response) => {
                 if (response.code === 200) {
@@ -341,9 +341,9 @@ const ChargerBookingList = () => {
         }
 
         const obj = {
-            userId: userDetails?.user_id,
-            email: userDetails?.email,
-            rsa_id: selectedDriverId,
+            userId    : userDetails?.user_id,
+            email     : userDetails?.email,
+            rsa_id    : selectedDriverId, 
             booking_id: selectedBookingId,
         };
 
@@ -403,14 +403,14 @@ const ChargerBookingList = () => {
         }
 
         const obj = {
-            userId: userDetails?.user_id,
-            email: userDetails?.email,
-            rsa_id: selectedVanId,
+            userId    : userDetails?.user_id,
+            email     : userDetails?.email,
+            pod_id    : selectedVanId,
             booking_id: selectedBookingId,
         };
 
         postRequestWithToken(
-            '/charger-booking-assign',
+            '/charger-booking-assign-van',
             obj,
             async (response) => {
                 if (response.code === 200) {
@@ -566,6 +566,7 @@ const ChargerBookingList = () => {
         'Status',
         'Driver Name',
         'Driver Assign',
+        'Van Assign',
         'Action',
         '',
     ];
@@ -675,20 +676,13 @@ const ChargerBookingList = () => {
             key: 'driver_assign',
             label: 'Driver Assign',
             relatedKeys: ['status'],
-
             format: (data, key, relatedKeys) => {
-                const isBookingConfirmed = [
-                    'CNF',
-                    'A',
-                ].includes(data[relatedKeys[0]]);
+                const isBookingConfirmed = ['CNF', 'A'].includes(data[relatedKeys[0]]);
 
-                return (
-                    isBookingConfirmed &&
-                    userDetails?.departmentId == 1
-                ) ? (
+                return isBookingConfirmed && userDetails.departmentId == 1 ? (
                     <img
                         src={AddDriver}
-                        className="logo"
+                        className={"logo"}
                         onClick={() => openModal(data.booking_id)}
                         alt="Assign Driver"
                     />
@@ -700,18 +694,15 @@ const ChargerBookingList = () => {
         {
             key: 'van_assign',
             label: 'Van Assign',
-            relatedKeys: ['status'],
-
+            relatedKeys: ['status', 'pod_id'],
             format: (data, key, relatedKeys) => {
-                const isBookingConfirmed = [
-                    'CNF',
-                    'A',
-                ].includes(data[relatedKeys[0]]);
+                const isBookingConfirmed = ['CNF', 'A'].includes(data[relatedKeys[0]]);
+                const vanId = data.pod_id;
 
-                return (
-                    isBookingConfirmed &&
-                    userDetails?.departmentId == 1
-                ) ? (
+                if (vanId) {
+                    return <span>{vanId}</span>;
+                }
+                return isBookingConfirmed && userDetails.departmentId == 1 ? (
                     <img
                         src={AddDriver}
                         className="logo"
@@ -719,7 +710,7 @@ const ChargerBookingList = () => {
                         alt="Assign Van"
                     />
                 ) : null;
-            },
+            }
         },
 
         // Action column
@@ -853,13 +844,16 @@ const ChargerBookingList = () => {
                 onSelectDriver={handleDriverSelect}
                 onAssignDriver={assignDriver}
             />
-            <CustomVanModal
+            <Custommodal
                 isOpen={isVanModalOpen}
                 onClose={closeVanModal}
-                driverList={vanList}
-                bookingId={selectedVanId}
-                onSelectDriver={handleVanSelect}
-                onAssignDriver={assignVan}
+                itemList={vanList}
+                bookingId={selectedBookingId}
+                selectTitle="Select Van"
+                idKey="value"
+                nameKey="label"
+                onSelectItem={handleVanSelect}
+                onAssign={assignVan}
             />
 
             {/* Cancellation Modal */}

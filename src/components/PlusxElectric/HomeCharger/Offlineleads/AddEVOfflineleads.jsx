@@ -927,11 +927,11 @@ const AddEVOfflineleads = () => {
         setDriverListLoading(true);
 
         postRequestWithToken(
-            'all-rsa-list',
+            'all-ev-driver-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance'
+                service_type: 'Mobile EV Charging'
             },
             (response) => {
 
@@ -975,11 +975,11 @@ const AddEVOfflineleads = () => {
         setVanListLoading(true);
 
         postRequestWithToken(
-            'all-rsa-van-list',
+            'all-ev-van-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance'
+                service_type: 'Mobile EV Charging'
             },
             (response) => {
 

@@ -477,7 +477,7 @@ const EditEVOfflineleads = () => {
         setVanListLoading(true);
 
         postRequestWithToken(
-            'offline-masters-list',
+            'all-ev-van-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id,
@@ -517,11 +517,11 @@ const EditEVOfflineleads = () => {
         setDriverListLoading(true);
 
         postRequestWithToken(
-            'all-rsa-list',
+            'all-ev-driver-list',
             {
                 email: userDetails?.email,
                 userId: userDetails?.user_id,
-                service_type: 'EV Roadside Assistance',
+                service_type: 'Mobile EV Charging',
             },
             (response) => {
                 if (
@@ -999,7 +999,7 @@ const EditEVOfflineleads = () => {
         };
 
         postRequestWithToken(
-            'ev-road-assistance-offline-booking-details',
+            'portable-charging-offline-booking-details',
             obj,
             (response) => {
                 try {
