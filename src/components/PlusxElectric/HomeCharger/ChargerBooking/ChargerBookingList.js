@@ -83,13 +83,11 @@ const ChargerBookingList = () => {
     const [showPopup, setShowPopup]                   = useState(false);
     const [reason, setReason]                         = useState("");
     const [loading, setLoading]                       = useState(false);
-    const [downloadClicked, setDownloadClicked]       = useState(false)
-
-    const [areaOptions, setAreaOptions]   = useState([]);
-    const [areaSelected, setAreaSelected] = useState('');
-
-    const [rowOptions, setRowOptions]    = useState([10, 25, 50, 100]);
-    const [rowSelected, setARowSelected] = useState(10);
+    const [downloadClicked, setDownloadClicked]       = useState(false);
+    const [areaOptions, setAreaOptions]               = useState([]);
+    const [areaSelected, setAreaSelected]             = useState('');
+    const [rowOptions, setRowOptions]                 = useState([10, 25, 50, 100]);
+    const [rowSelected, setARowSelected]              = useState(10);
 
     const handleCancelClick = (bookingId, riderId) => {
         setSelectedBookingId(bookingId);
@@ -210,6 +208,7 @@ const ChargerBookingList = () => {
             }
         );
     };
+    console.log('chargerBookingList:', chargerBookingList);
 
     useEffect(() => {
         if (!userDetails || !userDetails.access_token) {
@@ -291,7 +290,7 @@ const ChargerBookingList = () => {
         setSelectedRiderId(null);
     };
 
-    const openVanModal = (VanId) => {
+    const openVanModal = (bookingId) => {
         const vanObj = {
             userId: userDetails?.user_id,
             email: userDetails?.email,
@@ -313,7 +312,7 @@ const ChargerBookingList = () => {
             }
         );
 
-        setSelectedVanId(VanId);
+        setSelectedBookingId(bookingId);
         setIsVanModalOpen(true);
     };
 
@@ -417,7 +416,7 @@ const ChargerBookingList = () => {
                     setSelectedBookingId(null);
                     setSelectedRiderId(null);
                     setSelectedDriverId(null);
-                    setIsModalOpen(false);
+                    setIsVanModalOpen(false);
 
                     toast(
                         response.message?.[0] ||

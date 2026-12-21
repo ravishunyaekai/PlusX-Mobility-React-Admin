@@ -8,6 +8,7 @@ import { State, City } from 'country-state-city';
 import { MdOutlineCloudUpload } from "react-icons/md";
 import { AiOutlineClose } from 'react-icons/ai';
 import 'react-toastify/dist/ReactToastify.css';
+import InputMask from 'react-input-mask';
 import CustomDropdown from '../../../SharedComponent/UI/CustomDropdown/CustomDropdown';
 
 // =====================================================
@@ -401,6 +402,7 @@ const AddEVOfflineleads = () => {
     const [bookingCompletedDate, setBookingCompletedDate] = useState('');
 
     const [bookingCompletedBy, setBookingCompletedBy] = useState('');
+    const [bookingCompletedTime, setBookingCompletedTime] = useState('');
 
     const [bookingVan, setBookingVan] = useState('');
 
@@ -449,7 +451,10 @@ const AddEVOfflineleads = () => {
 
         if (selectedOption?.value !== 'completed') {
             setBookingCompletedDate('');
+            setBookingCompletedTime('');
+
             clearError('bookingCompletedDate');
+            clearError('bookingCompletedTime');
         }
 
         if (selectedOption?.value !== 'cancelled') {
@@ -1361,15 +1366,25 @@ const AddEVOfflineleads = () => {
         }
 
         // =================================================
-        // COMPLETED BOOKING DATE
+        // COMPLETED BOOKING DATE AND TIME
         // =================================================
 
-        if (
-            bookingStatus?.value === 'completed' &&
-            !bookingCompletedDate
-        ) {
-            newErrors.bookingCompletedDate =
-                'Booking Completed Date is required.';
+        if (bookingStatus?.value === 'completed') {
+
+            if (!bookingCompletedDate) {
+                newErrors.bookingCompletedDate =
+                    'Booking Completed Date is required.';
+            }
+
+            if (!bookingCompletedTime.trim()) {
+                newErrors.bookingCompletedTime =
+                    'Booking Completed Time is required.';
+            } else if (
+                !/^([01]\d|2[0-3]):([0-5]\d)$/.test(bookingCompletedTime)
+            ) {
+                newErrors.bookingCompletedTime =
+                    'Please enter a valid time in HH:MM format.';
+            }
         }
 
         // =================================================
@@ -1482,10 +1497,16 @@ const AddEVOfflineleads = () => {
             appendIfSet('driver_name', selectedDriver?.value);
             appendIfSet('rsa_id', selectedDriver?.rsa_id);
 
-            if (bookingStatus?.value === 'completed' && bookingCompletedDate) {
+            if (bookingStatus?.value === 'completed') {
+
                 appendIfSet(
                     'booking_completed_date',
                     bookingCompletedDate
+                );
+
+                appendIfSet(
+                    'booking_completed_time',
+                    bookingCompletedTime
                 );
             }
 
@@ -1521,7 +1542,7 @@ const AddEVOfflineleads = () => {
                     }, 1000);
                 } else {
                     toast.error(response?.message?.[0] || response?.message || 'Something went wrong.');
-                    console.error('Error in add offline lead API:',response);
+                    console.error('Error in add offline lead API:', response);
                     setLoading(false);
                 }
             }
@@ -2778,6 +2799,42 @@ const AddEVOfflineleads = () => {
                                 </div>
 
                             </div>
+
+                            {/* Booking Completed Time */}
+
+                            {bookingStatus?.value === 'completed' && (
+
+                                <div className="col-lg-6">
+
+                                    <label className={styles.labelText}>
+                                        Booking Completed Time
+                                    </label>
+
+                                    <div className="row">
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <InputMask
+                                                mask="99:99"
+                                                className={styles.inputField}
+                                                value={bookingCompletedTime}
+                                                onChange={(e) => {
+                                                    setBookingCompletedTime(e.target.value);
+                                                    clearError('bookingCompletedTime');
+                                                }}
+                                                placeholder="HH:MM"
+                                            />
+
+                                            {errors.bookingCompletedTime && (
+                                                <p className={styles.error}>
+                                                    {errors.bookingCompletedTime}
+                                                </p>
+                                            )}
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            )}
 
                             {/* Select Van */}
 
