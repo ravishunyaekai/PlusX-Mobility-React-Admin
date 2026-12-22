@@ -1603,7 +1603,7 @@ const EditOfflineleads = () => {
         }
 
         if (!emailId.trim()) {
-            newErrors.emailId = 'Email ID is required.';
+            // newErrors.emailId = 'Email ID is required.';
         } else if (!isValidEmail(emailId)) {
             newErrors.emailId = 'Please enter a valid email ID.';
         }

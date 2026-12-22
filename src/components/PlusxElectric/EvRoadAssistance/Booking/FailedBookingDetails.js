@@ -82,7 +82,7 @@ const ChargerBookingDetails = () => {
         <div className='main-container'>
             { loading ? <Loader /> : 
                 <>
-                    <BookingDetailsHeader content={content} titles={headerTitles} sectionContent={sectionContent1} type='failedportableChargerBooking'/>
+                    <BookingDetailsHeader content={content} titles={headerTitles} sectionContent={sectionContent1} type='failedPortableChargerBooking'/>
                     <div className={styles.bookingDetailsSection}>
                         <BookingLeftDetails titles={sectionTitles1} content={sectionContent1} type='portableChargerBooking' />
                     </div>
