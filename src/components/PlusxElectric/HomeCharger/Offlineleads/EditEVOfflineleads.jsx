@@ -48,10 +48,6 @@ const EditEVOfflineleads = () => {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [fetchingData, setFetchingData] = useState(true);
-
-    // =========================
-    // Rider Lookup Details
-    // =========================
     const [riderLookupLoading, setRiderLookupLoading] = useState(false);
     const [riderLookupMessage, setRiderLookupMessage] = useState('');
     const [lookupTrigger, setLookupTrigger] = useState('');
@@ -84,31 +80,19 @@ const EditEVOfflineleads = () => {
         }));
     };
 
-    // =====================================================
-    // CHARGING PACKAGE DETAILS
-    // =====================================================
     const [packageList, setPackageList] = useState([]);
     const [packageOptions, setPackageOptions] = useState([]);
     const [packageLoading, setPackageLoading] = useState(false);
     const [selectedPackage, setSelectedPackage] = useState(null);
-
-    // =====================================================
-    // FETCH CHARGING PACKAGE LIST
-    // =====================================================
     const fetchPackages = () => {
-
         if (!userDetails?.access_token) return;
-
         setPackageLoading(true);
-
         const fetchPage = (page, totalPages = 1, accumulatedPackages = []) => {
-
             const payload = {
                 userId: userDetails?.user_id,
                 email: userDetails?.email,
                 page_no: page
             };
-
             postRequestWithToken(
                 'charging-package-list',
                 payload,
@@ -119,13 +103,8 @@ const EditEVOfflineleads = () => {
                         setPackageLoading(false);
                         return;
                     }
-                    const currentPackages = Array.isArray(response?.data)
-                        ? response.data
-                        : [];
-                    const updatedPackages = [
-                        ...accumulatedPackages,
-                        ...currentPackages
-                    ];
+                    const currentPackages = Array.isArray(response?.data) ? response.data : [];
+                    const updatedPackages = [...accumulatedPackages, ...currentPackages];
                     const pages = Number(response?.total_page) || 1;
                     if (page < pages) {
                         fetchPage(page + 1, pages, updatedPackages);
@@ -133,22 +112,12 @@ const EditEVOfflineleads = () => {
                         setPackageList(updatedPackages);
                         const options = updatedPackages
                             .map((item) => {
-                                const value =
-                                    item.package_id ??
-                                    item.id ??
-                                    item.value;
-                                const label =
-                                    item.package_name ??
-                                    item.name ??
-                                    item.label;
+                                const value = item.package_id ?? item.id ?? item.value;
+                                const label = item.package_name ?? item.name ?? item.label;
                                 if (value === undefined || value === null || !label) {
                                     return null;
                                 }
-                                return {
-                                    value: String(value),
-                                    label: String(label),
-                                    ...item
-                                };
+                                return { value: String(value), label: String(label), ...item };
                             })
                             .filter(Boolean);
                         setPackageOptions(options);
@@ -160,17 +129,23 @@ const EditEVOfflineleads = () => {
         fetchPage(1);
     };
 
-    // =====================================================
-    // FETCH PACKAGES ON COMPONENT LOAD
-    // =====================================================
     useEffect(() => {
         if (!userDetails?.access_token) return;
         fetchPackages();
     }, [userDetails?.access_token]);
 
-    // =====================================================
-    // PACKAGE CHANGE HANDLER
-    // =====================================================
+    useEffect(() => {
+        if (!selectedPackage?.value || packageOptions.length === 0) {
+            return;
+        }
+        const matchedPackage = packageOptions.find(
+            (item) => String(item.value) === String(selectedPackage.value)
+        );
+        if (matchedPackage && matchedPackage !== selectedPackage) {
+            setSelectedPackage(matchedPackage);
+        }
+    }, [packageOptions, selectedPackage]);
+
     const handlePackageChange = (selectedOption) => {
         setSelectedPackage(selectedOption || null);
         clearError('selectedPackage');
@@ -186,10 +161,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // Customer Details
-    // =========================================================
-
     const [customerName, setCustomerName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [emailId, setEmailId] = useState('');
@@ -199,7 +170,6 @@ const EditEVOfflineleads = () => {
     const [address, setAddress] = useState('');
     const [price, setPrice] = useState('');
 
-    // Lead Details are displayed only when the URL contains status=0.
     const leadStatusOptions = [
         { value: 'CNF', label: 'Confirmed' },
         { value: 'NC', label: 'Not Converted' },
@@ -215,9 +185,6 @@ const EditEVOfflineleads = () => {
     const [isBookingNotCompleted, setIsBookingNotCompleted] = useState(false);
     const [lockedContact, setLockedContact] = useState({ mobile: false, email: false });
 
-    // =========================
-    // State Dropdown Options - India
-    // =========================
     const stateOptions = useMemo(() => {
         return State.getStatesOfCountry('IN')
             .map((item) => ({
@@ -228,10 +195,6 @@ const EditEVOfflineleads = () => {
             .sort((a, b) => a.label.localeCompare(b.label));
     }, []);
 
-    // =========================
-    // City Dropdown Options
-    // Depends on selected state
-    // =========================
     const cityOptions = useMemo(() => {
         if (!state?.isoCode) {
             return [];
@@ -244,12 +207,8 @@ const EditEVOfflineleads = () => {
             .sort((a, b) => a.label.localeCompare(b.label));
     }, [state]);
 
-    // =========================
-    // Handle State Change
-    // =========================
     const handleStateChange = (selectedOption) => {
         setState(selectedOption || null);
-        // Reset city whenever state changes
         setCity(null);
         setErrors((prev) => ({
             ...prev,
@@ -258,9 +217,6 @@ const EditEVOfflineleads = () => {
         }));
     };
 
-    // =========================
-    // Handle City Change
-    // =========================
     const handleCityChange = (selectedOption) => {
         setCity(selectedOption || null);
         setErrors((prev) => ({
@@ -269,40 +225,20 @@ const EditEVOfflineleads = () => {
         }));
     };
 
-    // =========================================================
-    // Vehicle Details
-    // =========================================================
     const [vehicleList, setVehicleList] = useState([]);
     const [vehicleListLoading, setVehicleListLoading] = useState(false);
     const [vehicleMake, setVehicleMake] = useState(null);
     const [vehicleModel, setVehicleModel] = useState(null);
     const [batteryLevel, setBatteryLevel] = useState(null);
-    const [jumpStartRequired, setJumpStartRequired] =
-        useState(null);
+    const [jumpStartRequired, setJumpStartRequired] = useState(null);
 
-    // =========================================================
-    // Payment Details
-    // =========================================================
-    // Newly selected files
     const [paymentProof, setPaymentProof] = useState([]);
     const [serviceTnC, setServiceTnC] = useState([]);
-    // Preview URLs for newly selected files
-    const [paymentProofPreviews, setPaymentProofPreviews] =
-        useState([]);
-    // Already uploaded files
-    const [existingPaymentProof, setExistingPaymentProof] =
-        useState([]);
-    // Preview URLs for newly selected files
-    const [serviceTnCPreviews, setServiceTnCPreviews] =
-        useState([]);
-    // Already uploaded files
-    const [existingServiceTnC, setexistingServiceTnC] =
-        useState([]);
+    const [paymentProofPreviews, setPaymentProofPreviews] = useState([]);
+    const [existingPaymentProof, setExistingPaymentProof] = useState([]);
+    const [serviceTnCPreviews, setServiceTnCPreviews] = useState([]);
+    const [existingServiceTnC, setexistingServiceTnC] = useState([]);
     const [paymentMode, setPaymentMode] = useState(null);
-
-    // =========================================================
-    // COUNTRY CODE OPTIONS
-    // =========================================================
     const [countryCode, setCountryCode] = useState("+91");
     const countryCodeOptions = useMemo(() => {
         const displayNames = new Intl.DisplayNames(
@@ -315,15 +251,13 @@ const EditEVOfflineleads = () => {
             .map((country) => {
                 let countryName = country;
                 try {
-                    countryName =
-                        displayNames.of(country) || country;
+                    countryName = displayNames.of(country) || country;
                 } catch (error) {
                     countryName = country;
                 }
                 let callingCode = "";
                 try {
-                    callingCode =
-                        `+${getCountryCallingCode(country)}`;
+                    callingCode = `+${getCountryCallingCode(country)}`;
                 } catch (error) {
                     console.error(`Unable to get calling code for ${country}`, error);
                     return null;
@@ -343,41 +277,30 @@ const EditEVOfflineleads = () => {
             );
     }, []);
 
-    // =========================================================
-    // SELECTED COUNTRY CODE
-    // =========================================================
     const selectedCountryCode =
         countryCodeOptions.find(
             (option) =>
                 option.value === countryCode
         ) || null;
 
-    // =========================================================
-    // COUNTRY CODE CHANGE
-    // =========================================================
     const handleCountryCodeChange = (selectedOption) => {
         let selectedValue = "";
         if (selectedOption && typeof selectedOption === "object") {
-            selectedValue =
-                selectedOption?.value || "";
+            selectedValue = selectedOption?.value || "";
         } else {
-            selectedValue =
-                selectedOption || "";
+            selectedValue = selectedOption || "";
         }
         setCountryCode(selectedValue);
         if (selectedValue) {
             setErrors((prev) => ({
-                ...prev,
-                countryCode: "",
+                ...prev, countryCode: "",
             }));
         }
     };
 
-    // =========================================================
-    // Booking Details
-    // =========================================================
     const [bookingStatus, setBookingStatus] = useState(null);
     const [bookingCompletedDate, setBookingCompletedDate] = useState('');
+    const [bookingCompletedTime, setBookingCompletedTime] = useState('');
     const [bookingDate, setBookingDate] = useState('');
     const [bookingCompletedBy, setBookingCompletedBy] = useState('');
     const [bookingVan, setBookingVan] = useState('');
@@ -386,9 +309,6 @@ const EditEVOfflineleads = () => {
     const [driverListLoading, setDriverListLoading] = useState(false);
     const [vanListLoading, setVanListLoading] = useState(false);
 
-    // =========================
-    // Fetch Van List
-    // =========================
     useEffect(() => {
         if (!userDetails?.access_token) return;
         setVanListLoading(true);
@@ -401,12 +321,22 @@ const EditEVOfflineleads = () => {
             },
             (response) => {
                 if (response?.code === 200 && response?.status === 1) {
-                    const options = (response?.data || []).map(
-                        (van) => ({
-                            value: String(van.value),
-                            label: van.label,
+                    const options = (response?.data || [])
+                        .map((van) => {
+                            const value = van.value ?? van.pod_id ?? van.van_id ?? van.id;
+                            const label = van.label ?? van.pod_name ?? van.van_name ?? van.name;
+
+                            if (value === undefined || value === null || !label) {
+                                return null;
+                            }
+
+                            return {
+                                value: String(value),
+                                label: String(label),
+                            };
                         })
-                    );
+                        .filter(Boolean);
+
                     setVanOptions(options);
                 } else {
                     toast.error(response?.message?.[0] || 'Unable to fetch vans.');
@@ -416,9 +346,6 @@ const EditEVOfflineleads = () => {
         );
     }, [userDetails?.access_token]);
 
-    // =========================
-    // Fetch Driver List
-    // =========================
     useEffect(() => {
         if (!userDetails?.access_token) return;
         setDriverListLoading(true);
@@ -446,9 +373,6 @@ const EditEVOfflineleads = () => {
             }
         );
     }, [userDetails?.access_token]);
-    // =========================================================
-    // Dropdown Options
-    // =========================================================
 
     const batteryLevelOptions = [
         { value: '0%', label: '0%' },
@@ -465,18 +389,12 @@ const EditEVOfflineleads = () => {
         { value: 'online', label: 'Online' }
     ];
 
-    // Keep UI values aligned with the backend order-status codes.
-    // Cancelled booking handling is intentionally excluded.
     const bookingStatusOptions = [
         { value: 'CNF', label: 'Confirmed' },
         { value: 'NC', label: 'Not Converted' },
         { value: 'PU', label: 'Completed' },
         { value: 'C', label: 'Cancelled' },
     ];
-
-    // =========================================================
-    // User Details
-    // =========================================================
 
     const getUserDetails = () => {
         try {
@@ -492,9 +410,6 @@ const EditEVOfflineleads = () => {
         }
     };
 
-    // =========================================================
-    // Dropdown Helper
-    // =========================================================
     const getDropdownValue = (options, value) => {
         if (value === null || value === undefined || value === '') {
             return null;
@@ -508,9 +423,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // Get Response Message
-    // =========================================================
     const getResponseMessage = (response, defaultMessage) => {
         if (Array.isArray(response?.message)) {
             return (response.message[0] || defaultMessage);
@@ -518,16 +430,8 @@ const EditEVOfflineleads = () => {
         return (response?.message || defaultMessage);
     };
 
-    // =========================
-    // Normalize Vehicle API Data
-    // Supports:
-    // [{ make: 'Tata', model: 'Nexon EV' }]
-    // [{ make: 'Tata', models: ['Nexon EV'] }]
-    // [{ make: 'Tata', models: [{ model: 'Nexon EV' }] }]
-    // =========================
     const normalizeVehicleData = (responseData) => {
         let rows = responseData;
-        // Handle common nested response structures.
         if (!Array.isArray(rows)) {
             rows = rows?.vehicles || rows?.vehicleList || rows?.vehicle_brand_list || rows?.data || [];
         }
@@ -543,7 +447,6 @@ const EditEVOfflineleads = () => {
             if (!make) {
                 return;
             }
-            // Response contains a flat make/model row.
             if (item.model != null && !Array.isArray(item.models)) {
                 const model = String(item.model).trim();
                 if (model) {
@@ -551,7 +454,6 @@ const EditEVOfflineleads = () => {
                 }
                 return;
             }
-            // Response contains a make with a models array.
             if (Array.isArray(item.models)) {
                 item.models.forEach((modelItem) => {
                     const model =
@@ -564,10 +466,8 @@ const EditEVOfflineleads = () => {
                 });
                 return;
             }
-            // Handle a make-only item if returned by the API.
             normalized.push({ make, model: '' });
         });
-        // Remove duplicate make/model combinations.
         const unique = new Map();
         normalized.forEach(({ make, model }) => {
             const key = `${make.toLowerCase()}::${model.toLowerCase()}`;
@@ -578,9 +478,6 @@ const EditEVOfflineleads = () => {
         return Array.from(unique.values());
     };
 
-    // =========================
-    // Fetch Vehicle Makes/Models
-    // =========================
     useEffect(() => {
         if (!userDetails?.access_token) {
             return;
@@ -608,50 +505,17 @@ const EditEVOfflineleads = () => {
         );
     }, [userDetails?.access_token]);
 
-    // =========================
-    // Vehicle Make Dropdown
-    // =========================
     const vehicleMakeOptions = useMemo(() => {
-        const uniqueMakes = [
-            ...new Set(
-                vehicleList
-                    .map((vehicle) => vehicle.make)
-                    .filter(Boolean)
-            )
-        ];
-        return uniqueMakes
-            .sort((a, b) => a.localeCompare(b))
-            .map((make) => ({
-                value: make,
-                label: make
-            }));
+        const uniqueMakes = [...new Set(vehicleList.map((vehicle) => vehicle.make).filter(Boolean))];
+        return uniqueMakes.sort((a, b) => a.localeCompare(b)).map((make) => ({ value: make, label: make }));
     }, [vehicleList]);
 
-    // =========================
-    // Vehicle Model Dropdown
-    // Filter models by selected make.
-    // =========================
     const vehicleModelOptions = useMemo(() => {
         if (!vehicleMake?.value) {
             return [];
         }
-        const uniqueModels = [
-            ...new Set(
-                vehicleList
-                    .filter(
-                        (vehicle) =>
-                            vehicle.make === vehicleMake.value
-                    )
-                    .map((vehicle) => vehicle.model)
-                    .filter(Boolean)
-            )
-        ];
-        return uniqueModels
-            .sort((a, b) => a.localeCompare(b))
-            .map((model) => ({
-                value: model,
-                label: model
-            }));
+        const uniqueModels = [...new Set(vehicleList.filter((vehicle) => vehicle.make === vehicleMake.value).map((vehicle) => vehicle.model).filter(Boolean))];
+        return uniqueModels.sort((a, b) => a.localeCompare(b)).map((model) => ({ value: model, label: model }));
     }, [vehicleList, vehicleMake]);
 
     useEffect(() => {
@@ -684,23 +548,15 @@ const EditEVOfflineleads = () => {
 
     const handleVehicleMakeChange = (selectedOption) => {
         setVehicleMake(selectedOption || null);
-        // Reset the model when its make changes.
         setVehicleModel(null);
         setErrors((prev) => ({ ...prev, vehicleMake: '', vehicleModel: '' }));
     };
 
     const handleVehicleModelChange = (selectedOption) => {
         setVehicleModel(selectedOption || null);
-        setErrors((prev) => ({
-            ...prev,
-            vehicleModel: ''
-        }));
+        setErrors((prev) => ({ ...prev, vehicleModel: '' }));
     };
 
-
-    // =========================================================
-    // Normalize Existing Payment Proof
-    // =========================================================
     const normalizePaymentProof = paymentProofData => {
         if (!paymentProofData) {
             return [];
@@ -711,10 +567,6 @@ const EditEVOfflineleads = () => {
         return [paymentProofData];
     };
 
-
-    // =========================================================
-    // Normalize Existing Payment Proof
-    // =========================================================
     const normalizeServiceTnC = serviceTnCData => {
         if (!serviceTnCData) {
             return [];
@@ -725,9 +577,6 @@ const EditEVOfflineleads = () => {
         return [serviceTnCData];
     };
 
-    // =========================================================
-    // Get Existing Image URL
-    // =========================================================
     const getExistingImageUrl = file => {
         if (!file) {
             return '';
@@ -738,14 +587,8 @@ const EditEVOfflineleads = () => {
         return (file?.url || file?.image || file?.file_url || file?.path || file?.image_url || '');
     };
 
-    // =========================================================
-    // Fetch Existing Booking
-    // =========================================================
     const getBookingStatusOption = (booking) => {
-        const orderStatus = String(
-            booking?.order_status ?? booking?.booking_status ?? ''
-        ).trim().toUpperCase();
-        // Use order_status as the primary source.
+        const orderStatus = String(booking?.order_status ?? booking?.booking_status ?? '').trim().toUpperCase();
         if (orderStatus === 'NC' || orderStatus === 'NOT CONVERTED') {
             return getDropdownValue(bookingStatusOptions, 'NC');
         }
@@ -755,10 +598,7 @@ const EditEVOfflineleads = () => {
         if (['CNF', 'A', 'CONFIRMED'].includes(orderStatus)) {
             return getDropdownValue(bookingStatusOptions, 'CNF');
         }
-        // Fallback to is_booking_completed only if order_status is missing.
-        const completedValue = String(
-            booking?.is_booking_completed ?? ''
-        ).trim().toLowerCase();
+        const completedValue = String(booking?.is_booking_completed ?? '').trim().toLowerCase();
         if (['yes', '1', 'true', 'completed'].includes(completedValue)) {
             return getDropdownValue(bookingStatusOptions, 'PU');
         }
@@ -782,24 +622,30 @@ const EditEVOfflineleads = () => {
                 try {
                     if (response?.status === 1 || response?.code === 200) {
                         const booking = response?.data?.booking || {};
+                        const savedPackageId = booking.package_id ?? booking.package_data?.package_id ?? '';
+                        if (savedPackageId) {
+                            setSelectedPackage({
+                                value: String(savedPackageId),
+                                label: booking.package_name || booking.package_data?.package_name || 'Selected Package',
+                            });
+                        } else {
+                            setSelectedPackage(null);
+                        }
                         const history = response?.data?.history || [];
-                        // Lead Details
                         const savedLeadStatus = normalizeLeadStatus(booking.lead_status);
                         const selectedLeadStatus = getDropdownValue(leadStatusOptions, savedLeadStatus) || getDropdownValue(leadStatusOptions, 'CNF');
                         setLeadStatus(selectedLeadStatus);
                         setBookingStatus(selectedLeadStatus);
-                        // NC = status 1; all other statuses = status 0
                         setStatus(savedLeadStatus === 'NC' ? '1' : '0');
                         setReasonForNonConversion(normalizeReasonValue(booking.reason_for_non_conversion));
                         setLeadRemarks(booking.lead_remarks || '');
-                        // Customer details
                         setCustomerName(booking.customer_name || booking.name || '');
                         setIsBookingNotCompleted(String(booking.is_booking_completed || 'Yes').trim().toLowerCase() === 'no');
                         setPhoneNumber(String(booking.mobile_no || booking.contact_no || '').replace(/\D/g, '').slice(-10));
                         setEmailId(booking.email_id || booking.email || '');
-                        setBookingCompletedDate(booking.booking_completed_date || '');
-                        setBookingDate(booking.booking_date || '');
-                        // Country calling code
+                        setBookingCompletedDate(booking.booking_completed_date ? String(booking.booking_completed_date).slice(0, 10) : '');
+                        setBookingCompletedTime(booking.booking_completed_time ? String(booking.booking_completed_time).slice(0, 5) : '');
+                        setBookingDate(booking.booking_date ? String(booking.booking_date).slice(0, 10) : '');
                         const savedCountryCode = String(booking.country_code || '+91');
                         const normalizedCountryCode = savedCountryCode.startsWith('+') ? savedCountryCode : `+${savedCountryCode}`;
                         const matchedCountryCode = countryCodeOptions.find(
@@ -808,11 +654,9 @@ const EditEVOfflineleads = () => {
                         if (matchedCountryCode) {
                             setCountryCode(matchedCountryCode.value);
                         }
-                        // State dropdown: must receive an option object.
                         const matchedState = getDropdownValue(stateOptions, booking.state);
                         const selectedState = matchedState ? { ...matchedState, isoCode: stateOptions.find((option) => option.value === matchedState.value)?.isoCode, } : null;
                         setState(selectedState);
-                        // City dropdown: must receive an option object.
                         if (selectedState?.isoCode && booking.city) {
                             const availableCities = City.getCitiesOfState('IN', selectedState.isoCode);
                             const matchedCity = availableCities.find((item) => item.name.trim().toLowerCase() === String(booking.city).trim().toLowerCase());
@@ -820,43 +664,33 @@ const EditEVOfflineleads = () => {
                         } else {
                             setCity(null);
                         }
-                        // Address and location
                         setAddress(booking.address || booking.pickup_address || '');
                         setLocationLink(booking.location_link || '');
                         setPrice(booking.price != null ? String(booking.price) : '');
-                        // Vehicle make/model.
-                        // Keep temporary values until vehicle options load.
                         const vehicleData = String(booking.vehicle_data || '').split(',').map((item) => item.trim());
                         const make = booking.vehicle_make || vehicleData[0] || '';
                         const model = booking.vehicle_model || vehicleData[1] || '';
                         setVehicleMake(make ? { value: make, label: make } : null);
                         setVehicleModel(model ? { value: model, label: model } : null);
-                        // Battery level: do not use `|| null` for numeric zero.
                         const batteryValue = booking.battery_level === null || booking.battery_level === undefined || booking.battery_level === '' ? null : Number(booking.battery_level) === 0 ? '0%' : 'more_than_5%';
                         setBatteryLevel(batteryValue ? getDropdownValue(batteryLevelOptions, batteryValue) : null);
-                        // Jump-start option
                         const jumpValue = String(booking.jump_start_required ?? '').trim().toLowerCase();
                         const normalizedJumpValue = ['yes', '1', 'true'].includes(jumpValue) ? 'yes' : ['no', '0', 'false'].includes(jumpValue) ? 'no' : '';
                         setJumpStartRequired(normalizedJumpValue ? getDropdownValue(jumpStartOptions, normalizedJumpValue) : null);
-                        // Payment mode
                         setPaymentMode(getDropdownValue(paymentModeOptions, booking.mode_of_payment));
-                        // Existing payment proof
                         const proofData = booking.proof_of_transaction_url || booking.proof_of_transaction || [];
                         setExistingPaymentProof(normalizePaymentProof(proofData));
-                        // Existing service terms and conditions
                         const serviceTnCData = booking.service_terms_condition_url || booking.service_terms_condition || [];
                         setexistingServiceTnC(normalizeServiceTnC(serviceTnCData));
-                        // Booking status
                         setBookingStatus(getBookingStatusOption(booking));
-                        // Booking completed by
                         const latestHistory = history.length > 0 ? history[history.length - 1] : null;
                         setBookingCompletedBy(booking.booking_completed_by || booking.driver_name || latestHistory?.driver_name || '');
                         const hasNCInHistory = history.some(
                             (item) => String(item.order_status).trim().toUpperCase() === 'NC'
                         );
                         setStatus(hasNCInHistory ? '1' : '0');
-                        const savedVan = booking?.pod_name || '';
-                        setBookingVan(String(savedVan));
+                        const savedVanId = booking?.van_id ?? booking?.pod_id ?? booking?.podId ?? '';
+                        setBookingVan(savedVanId !== null && savedVanId !== undefined ? String(savedVanId) : '');
                         setErrors({});
                     } else {
                         toast.error(getResponseMessage(response, 'Unable to load booking details.'));
@@ -871,9 +705,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // File Upload
-    // =========================================================
     const handleGalleryChange = event => {
         const selectedFiles = Array.from(event.target.files || []);
         if (selectedFiles.length === 0) {
@@ -887,27 +718,16 @@ const EditEVOfflineleads = () => {
             event.target.value = '';
             return;
         }
-        // =====================================================
-        // Add Files
-        // =====================================================
         setPaymentProof(prevFiles => [...prevFiles, ...validFiles]);
-        // =====================================================
-        // Create Preview URLs
-        // =====================================================
         const newPreviewUrls =
             validFiles.map(file => URL.createObjectURL(file));
         setPaymentProofPreviews(
             prevPreviews => [...prevPreviews, ...newPreviewUrls]
         );
-        // Allows selecting same file again
         event.target.value = '';
-        // Clear validation error
         setErrors(prevErrors => ({ ...prevErrors, paymentProof: '' }));
     };
 
-    // =========================================================
-    // Remove New Payment Proof
-    // =========================================================
     const handleRemoveGalleryImage = index => {
         setPaymentProof(prevFiles =>
             prevFiles.filter((_, i) => i !== index)
@@ -921,9 +741,6 @@ const EditEVOfflineleads = () => {
         });
     };
 
-    // =========================================================
-    // File Upload
-    // =========================================================
     const handleGalleryChange2 = event => {
         const selectedFiles = Array.from(event.target.files || []);
         if (selectedFiles.length === 0) {
@@ -937,24 +754,13 @@ const EditEVOfflineleads = () => {
             event.target.value = '';
             return;
         }
-        // =====================================================
-        // Add Files
-        // =====================================================
         setServiceTnC(prevFiles => [...prevFiles, ...validFiles]);
-        // =====================================================
-        // Create Preview URLs
-        // =====================================================
         const newPreviewUrls = validFiles.map(file => URL.createObjectURL(file));
         setServiceTnCPreviews(prevPreviews => [...prevPreviews, ...newPreviewUrls]);
-        // Allows selecting same file again
         event.target.value = '';
-        // Clear validation error
         setErrors(prevErrors => ({ ...prevErrors, serviceTnC: '' }));
     };
 
-    // =========================================================
-    // Remove New Service Terms and Conditions
-    // =========================================================
     const handleRemoveGalleryImage2 = index => {
         setServiceTnC(prevFiles =>
             prevFiles.filter((_, i) => i !== index)
@@ -977,8 +783,6 @@ const EditEVOfflineleads = () => {
         }
         if (rider.mobile_no) {
             const digits = String(rider.mobile_no).replace(/\D/g, '');
-            // Remove the country calling code if the API returns it
-            // as part of the mobile number.
             const callingCode = String(rider.country_code || countryCode).replace(/\D/g, '');
             const localNumber = digits.length > 10 && digits.startsWith(callingCode) ? digits.slice(callingCode.length) : digits;
             setPhoneNumber(localNumber.slice(-10));
@@ -994,14 +798,9 @@ const EditEVOfflineleads = () => {
                 setCountryCode(matchedCode.value);
             }
         }
-        // Your current state dropdown contains Indian states only.
-        // Autofill only when the returned emirates value matches
-        // an existing dropdown option.
         if (rider.emirates) {
             const matchedState = stateOptions.find(
-                (option) =>
-                    option.label.toLowerCase() ===
-                    String(rider.emirates).trim().toLowerCase()
+                (option) => option.label.toLowerCase() === String(rider.emirates).trim().toLowerCase()
             );
             if (matchedState) {
                 setState(matchedState);
@@ -1018,12 +817,10 @@ const EditEVOfflineleads = () => {
         if (!lookupTrigger || !lookupValue) {
             return;
         }
-        // Mobile lookup requires exactly 10 digits.
         if (lookupTrigger === 'mobile' && !/^\d{10}$/.test(lookupValue)) {
             setRiderLookupMessage('');
             return;
         }
-        // Email lookup requires a complete, valid email address.
         if (lookupTrigger === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lookupValue)) {
             setRiderLookupMessage('');
             return;
@@ -1051,7 +848,6 @@ const EditEVOfflineleads = () => {
                 'ev-road-assistance-offline-rider-lookup',
                 payload,
                 (response) => {
-                    // Ignore an older response if a newer lookup started.
                     if (requestId !== lookupRequestRef.current) {
                         return;
                     }
@@ -1062,7 +858,6 @@ const EditEVOfflineleads = () => {
                     } else if (response?.code === 200 && response?.found === 0) {
                         setRiderLookupMessage('No existing rider found. Enter new rider details.');
                     } else {
-                        // Allow retrying if the API returns an error.
                         lastLookupRef.current = '';
                         setRiderLookupMessage(response?.message?.[0] || response?.message || 'Unable to look up rider details.');
                     }
@@ -1073,9 +868,6 @@ const EditEVOfflineleads = () => {
     }, [lookupTrigger, phoneNumber, emailId, countryCode, countryCodeOptions, stateOptions, userDetails?.user_id, userDetails?.email,
     ]);
 
-    // =========================================================
-    // Remove Existing Payment Proof
-    // =========================================================
     const handleRemoveExistingProof = index => {
         setExistingPaymentProof(prevFiles =>
             prevFiles.filter(
@@ -1084,9 +876,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // Remove Existing Service Terms and Conditions
-    // =========================================================
     const handleRemoveExistingTnC = index => {
         setexistingServiceTnC(prevFiles =>
             prevFiles.filter(
@@ -1095,12 +884,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // Validation - follow the reference flow:
-    // incomplete/confirmed bookings only require contact information;
-    // completed bookings require the full booking and service details.
-    // Cancelled-booking handling is intentionally excluded.
-    // =========================================================
     const isValidEmail = (value) =>
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
 
@@ -1119,27 +902,14 @@ const EditEVOfflineleads = () => {
         const isCompletingNow = bookingStatus?.value === 'PU';
         const isIncompleteBooking = isBookingNotCompleted && !isCompletingNow;
         const isCompletedBooking = !isBookingNotCompleted || isCompletingNow;
-        // =========================================
-        // LEAD DETAILS VALIDATION
-        // =========================================
         if (leadStatus?.value === 'NC' && !reasonForNonConversion?.value) {
             newErrors.reasonForNonConversion = 'Reason for Non-Conversion is required.';
         }
-        // =========================================
-        // INCOMPLETE BOOKING VALIDATION
-        // =========================================
         if (isIncompleteBooking) {
-            const hasPhone = Boolean(phoneNumber.trim());
-            const hasEmail = Boolean(emailId.trim());
-            if (!hasPhone && !hasEmail) {
-                newErrors.phoneNumber = 'Please enter Phone Number or Email ID.';
-                newErrors.emailId = 'Please enter Phone Number or Email ID.';
-            }
-            if (hasPhone && !/^\d{10}$/.test(phoneNumber.trim())) {
+            if (!phoneNumber.trim()) {
+                newErrors.phoneNumber = 'Phone Number is required.';
+            } else if (!/^\d{10}$/.test(phoneNumber.trim())) {
                 newErrors.phoneNumber = 'Please enter a valid 10 digit phone number.';
-            }
-            if (hasEmail && !isValidEmail(emailId)) {
-                newErrors.emailId = 'Please enter a valid email ID.';
             }
             if (locationLink.trim() && !isValidLocationUrl(locationLink)) {
                 newErrors.locationLink = 'Please enter a valid URL.';
@@ -1147,9 +917,9 @@ const EditEVOfflineleads = () => {
             setErrors(newErrors);
             return Object.keys(newErrors).length === 0;
         }
-        // =========================================
-        // FULL BOOKING VALIDATION
-        // =========================================
+        if (!selectedPackage?.value) {
+            newErrors.selectedPackage = 'Charging Package is required.';
+        }
         if (!bookingStatus?.value) {
             newErrors.bookingStatus = 'Booking Status is required.';
         }
@@ -1183,10 +953,7 @@ const EditEVOfflineleads = () => {
         }
         if (!price.trim()) {
             newErrors.price = 'Price including GST is required.';
-        } else if (
-            !Number.isFinite(Number(price)) ||
-            Number(price) < 0
-        ) {
+        } else if (!Number.isFinite(Number(price)) || Number(price) < 0) {
             newErrors.price = 'Please enter a valid price.';
         }
         if (!vehicleMake?.value) {
@@ -1202,9 +969,6 @@ const EditEVOfflineleads = () => {
             newErrors.jumpStartRequired =
                 'Jump Start Required is required.';
         }
-        // =========================================
-        // PAYMENT VALIDATION
-        // =========================================
         if (!paymentMode?.value) {
             newErrors.paymentMode = 'Mode of Payment is required.';
         }
@@ -1212,39 +976,29 @@ const EditEVOfflineleads = () => {
             newErrors.bookingCompletedBy =
                 'Booking Completed By is required.';
         }
-        // Van validation for completed bookings
         if (isCompletingNow && !bookingVan) {
             newErrors.bookingVan = 'Please select a Van.';
         }
-        if (
-            String(paymentMode?.value || '').toLowerCase() === 'online' &&
-            paymentProof.length === 0 &&
-            existingPaymentProof.length === 0
-        ) {
-            newErrors.paymentProof =
-                'Payment Proof is required for Online payment.';
+        if (String(paymentMode?.value || '').toLowerCase() === 'online' && paymentProof.length === 0 && existingPaymentProof.length === 0) {
+            newErrors.paymentProof = 'Payment Proof is required for Online payment.';
         }
-        // =========================================
-        // COMPLETION VALIDATION
-        // =========================================
-        if (isCompletingNow && !bookingCompletedDate) {
-            newErrors.bookingCompletedDate =
-                'Booking Completed Date is required.';
+        if (isCompletingNow) {
+            if (!bookingCompletedDate) {
+                newErrors.bookingCompletedDate = 'Booking Completed Date is required.';
+            }
+            if (!bookingCompletedTime.trim()) {
+                newErrors.bookingCompletedTime = 'Booking Completed Time is required.';
+            } else if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(bookingCompletedTime)) {
+                newErrors.bookingCompletedTime = 'Please enter a valid time in HH:MM format.';
+            }
         }
-        if (
-            serviceTnC.length === 0 &&
-            existingServiceTnC.length === 0
-        ) {
-            newErrors.serviceTnC =
-                'Service T&C is required.';
+        if (serviceTnC.length === 0 && existingServiceTnC.length === 0) {
+            newErrors.serviceTnC = 'Service T&C is required.';
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
-    // =========================================================
-    // Submit / Update
-    // =========================================================
     const handleSubmit = (e) => {
         e.preventDefault();
         if (loading) return;
@@ -1268,17 +1022,13 @@ const EditEVOfflineleads = () => {
         const currentBookingStatus = bookingStatus?.value;
         const isCompletingNow = currentBookingStatus === 'PU';
         const isCompletedBooking = !isBookingNotCompleted || isCompletingNow;
-        // Common fields
         appendIfSet('userId', currentUserDetails.user_id);
         appendIfSet('email', currentUserDetails.email);
         appendIfSet('request_id', id);
         appendIfSet('id', id);
-        // Lead details
         appendIfSet('lead_status', leadStatus?.value);
         appendIfSet('status', status);
-        // Booking completion status - append only once
         appendIfSet('is_booking_completed', isCompletedBooking ? 'Yes' : 'No');
-        // Common customer and vehicle details
         const appendCustomerAndVehicleDetails = () => {
             appendIfSet('customer_name', customerName.trim());
             appendIfSet('mobile_no', phoneNumber.trim());
@@ -1290,8 +1040,7 @@ const EditEVOfflineleads = () => {
             appendIfSet('address', address.trim());
             appendIfSet('price', price.trim());
             appendIfSet('vehicle_make', vehicleMake?.value);
-            appendIfSet('vehicle_model', vehicleModel?.vaue);
-            // Preserve 0 as a valid battery-level value
+            appendIfSet('vehicle_model', vehicleModel?.value);
             if (batteryLevel?.value !== undefined && batteryLevel?.value !== null && batteryLevel?.value !== '') {
                 appendIfSet(
                     'battery_level',
@@ -1305,7 +1054,6 @@ const EditEVOfflineleads = () => {
                 );
             }
         };
-        // Append booking-related details
         const appendBookingDetails = () => {
             appendIfSet('booking_status', currentBookingStatus);
             if (currentBookingStatus === 'C') {
@@ -1322,7 +1070,6 @@ const EditEVOfflineleads = () => {
                         driver.value === String(bookingCompletedBy || '').trim()
                 );
                 appendIfSet('rsa_id', selectedDriver?.rsa_id);
-                // Selected Van
                 if (currentBookingStatus === 'PU') {
                     console.log(bookingVan)
                     appendIfSet('podId', bookingVan);
@@ -1331,7 +1078,6 @@ const EditEVOfflineleads = () => {
                 if (currentBookingStatus === 'PU' && bookingCompletedDate) {
                     appendIfSet('booking_completed_date', bookingCompletedDate);
                 }
-                // Append newly selected payment proof files only
                 if (Array.isArray(paymentProof)) {
                     paymentProof.forEach((file) => {
                         if (typeof File !== 'undefined' && file instanceof File) {
@@ -1339,7 +1085,6 @@ const EditEVOfflineleads = () => {
                         }
                     });
                 }
-                // Append service T&C files for completed bookings
                 if (isCompletedBooking && Array.isArray(serviceTnC)) {
                     serviceTnC.forEach((file) => {
                         if (typeof File !== 'undefined' && file instanceof File) {
@@ -1350,11 +1095,9 @@ const EditEVOfflineleads = () => {
             }
         };
         if (!isBookingNotCompleted) {
-            // Completed booking: send all customer and vehicle details
             appendCustomerAndVehicleDetails();
             appendBookingDetails();
         } else {
-            // Incomplete booking: send available customer and vehicle details
             appendCustomerAndVehicleDetails();
             appendBookingDetails();
         }
@@ -1363,14 +1106,14 @@ const EditEVOfflineleads = () => {
             Object.fromEntries(formData.entries())
         );
         postRequestWithTokenAndFile(
-            'ev-road-assistance-edit-offline-booking',
+            'portable-charging-edit-offline-booking',
             formData,
             (response) => {
                 if (response?.code === 200 || response?.status === 1) {
                     toast.success(getResponseMessage(response, 'Offline RSA booking updated successfully.'));
                     setTimeout(() => {
                         setLoading(false);
-                        navigate('/electric/ev-road-assistance/rsa-offline-leads');
+                        navigate('/electric/mobile-ev-charging/ev-offline-leads');
                     }, 1000);
                 } else {
                     toast.error(getResponseMessage(response, 'Something went wrong while updating the booking.'));
@@ -1380,9 +1123,6 @@ const EditEVOfflineleads = () => {
         );
     };
 
-    // =========================================================
-    // Authentication + Fetch
-    // =========================================================
     useEffect(() => {
         const userDetails = getUserDetails();
         if (!userDetails || !userDetails.access_token) {
@@ -1391,15 +1131,12 @@ const EditEVOfflineleads = () => {
         }
         if (!id) {
             toast.error('Booking ID is missing.');
-            navigate('/electric/ev-road-assistance/rsa-offline-leads');
+            navigate('/electric/mobile-ev-charging/ev-offline-leads');
             return;
         }
         getBookingDetails();
     }, [id, navigate]);
 
-    // =========================================================
-    // Cleanup Preview URLs
-    // =========================================================
     useEffect(() => {
         return () => {
             paymentProofPreviews.forEach(url => {
@@ -1407,9 +1144,6 @@ const EditEVOfflineleads = () => {
             });
         };
     }, [paymentProofPreviews]);
-    // =========================================================
-    // Cleanup Preview URLs
-    // =========================================================
     useEffect(() => {
         return () => {
             serviceTnCPreviews.forEach(url => {
@@ -1418,19 +1152,13 @@ const EditEVOfflineleads = () => {
         };
     }, [serviceTnCPreviews]);
 
-    // =========================================================
-    // Cancel
-    // =========================================================
     const handleCancel = () => {
         if (loading) {
             return;
         }
-        navigate('/electric/ev-road-assistance/rsa-offline-leads');
+        navigate('/electric/mobile-ev-charging/ev-offline-leads');
     };
 
-    // =========================================================
-    // Loading Screen
-    // =========================================================
     if (fetchingData) {
         return (
             <div className={styles.addStationContainer}>
@@ -1447,9 +1175,6 @@ const EditEVOfflineleads = () => {
         );
     }
 
-    // =========================================================
-    // UI
-    // =========================================================
     return (
         <div className={styles.addStationContainer}
         >
@@ -1459,20 +1184,13 @@ const EditEVOfflineleads = () => {
             </div>
             <div className={styles.addStationFormSection}>
                 <form
-                    className={
-                        styles.formSection
-                    }
+                    className={styles.formSection}
                     onSubmit={handleSubmit}
                 >
-                    {/* =====================================================
-                        CHARGING PACKAGE
-                    ====================================================== */}
                     {status !== '1' && (
                         <div className="row">
                             <div className="col-lg-6">
-                                <label className={styles.labelText}>
-                                    Charging Package *
-                                </label>
+                                <label className={styles.labelText}>Charging Package *</label>
                                 <div className="row">
                                     <div className="col-xl-10 col-lg-12">
                                         <CustomDropdown
@@ -1491,9 +1209,7 @@ const EditEVOfflineleads = () => {
                                             closeOnSelect={true}
                                         />
                                         {errors.selectedPackage && (
-                                            <p className={styles.error}>
-                                                {errors.selectedPackage}
-                                            </p>
+                                            <p className={styles.error}>{errors.selectedPackage}</p>
                                         )}
                                     </div>
                                 </div>
@@ -1504,16 +1220,12 @@ const EditEVOfflineleads = () => {
                         <>
                             <div className="row">
                                 <div className="col-xl-11 col-lg-12">
-                                    <label className={styles.featureLabel}>
-                                        Lead Details
-                                    </label>
+                                    <label className={styles.featureLabel}>Lead Details</label>
                                 </div>
                             </div>
                             <div className="row">
                                 <div className="col-lg-6">
-                                    <label className={styles.labelText}>
-                                        Lead Status
-                                    </label>
+                                    <label className={styles.labelText}>Lead Status</label>
                                     <div className="row">
                                         <div className="col-xl-10 col-lg-12">
                                             <CustomDropdown
@@ -1531,9 +1243,7 @@ const EditEVOfflineleads = () => {
                                                 placeholder="Select Lead Status"
                                             />
                                             {errors.leadStatus && (
-                                                <p className={styles.error}>
-                                                    {errors.leadStatus}
-                                                </p>
+                                                <p className={styles.error}>{errors.leadStatus}</p>
                                             )}
                                         </div>
                                     </div>
@@ -1541,9 +1251,7 @@ const EditEVOfflineleads = () => {
                                 {leadStatus?.value === 'NC' && (
                                     <>
                                         <div className="col-lg-6">
-                                            <label className={styles.labelText}>
-                                                Reason for Non-Conversion
-                                            </label>
+                                            <label className={styles.labelText}>Reason for Non-Conversion</label>
                                             <div className="row">
                                                 <div className="col-xl-10 col-lg-12">
                                                     <CustomDropdown
@@ -1561,17 +1269,13 @@ const EditEVOfflineleads = () => {
                                                         closeOnSelect={true}
                                                     />
                                                     {errors.reasonForNonConversion && (
-                                                        <p className={styles.error}>
-                                                            {errors.reasonForNonConversion}
-                                                        </p>
+                                                        <p className={styles.error}>{errors.reasonForNonConversion}</p>
                                                     )}
                                                 </div>
                                             </div>
                                         </div>
                                         {reasonForNonConversion?.value == 'other' && <div className="col-lg-6">
-                                            <label className={styles.labelText}>
-                                                Remarks / Notes
-                                            </label>
+                                            <label className={styles.labelText}>Remarks / Notes</label>
                                             <div className="row">
                                                 <div className="col-xl-10 col-lg-12">
                                                     <textarea
@@ -1581,7 +1285,6 @@ const EditEVOfflineleads = () => {
                                                         value={leadRemarks}
                                                         onChange={(e) => {
                                                             setLeadRemarks(e.target.value);
-
                                                             setErrors(prev => ({
                                                                 ...prev,
                                                                 leadRemarks: '',
@@ -1589,9 +1292,7 @@ const EditEVOfflineleads = () => {
                                                         }}
                                                     />
                                                     {errors.leadRemarks && (
-                                                        <p className={styles.error}>
-                                                            {errors.leadRemarks}
-                                                        </p>
+                                                        <p className={styles.error}>{errors.leadRemarks}</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -1601,9 +1302,6 @@ const EditEVOfflineleads = () => {
                             </div>
                         </>
                     )}
-                    {/* =================================================
-                        CUSTOMER DETAILS
-                    ================================================= */}
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
                             <label className={styles.featureLabel} htmlFor="Features"> Customer Details
@@ -1611,15 +1309,8 @@ const EditEVOfflineleads = () => {
                         </div>
                     </div>
                     <div className="row">
-                        {/* Customer Name */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Customer Name
-                            </label>
+                            <label className={styles.labelText} >Customer Name</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
@@ -1636,33 +1327,16 @@ const EditEVOfflineleads = () => {
                                             )
                                         }
                                     />
-                                    {errors.customerName && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.customerName
-                                            }
-                                        </p>
+                                    {errors.customerName && (<p className={styles.error} > {errors.customerName} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Phone Number */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Phone Number
-                            </label>
+                            <label className={styles.labelText} > Phone Number</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <div className={styles.contactNumberRow}>
-                                        {/* Country Code - 40% */}
                                         <div className={styles.countryCodeWrapper}>
                                             {!(isBookingNotCompleted && bookingStatus?.value !== 'PU') ?
                                                 <CustomDropdown
@@ -1681,61 +1355,27 @@ const EditEVOfflineleads = () => {
                                                 />
                                             }
                                             {errors.countryCode && (
-                                                <p
-                                                    className={styles.error}
-                                                    style={{ color: 'red' }}
-                                                >
-                                                    {errors.countryCode}
-                                                </p>
+                                                <p className={styles.error} style={{ color: 'red' }} >{errors.countryCode}</p>
                                             )}
                                         </div>
-                                        {/* Contact Number - 60% */}
                                         <div className={styles.contactNumberWrapper}>
                                             <input
                                                 type="text"
                                                 autoComplete="off"
                                                 placeholder="Phone Number"
-                                                className={
-                                                    styles.inputField
-                                                }
+                                                className={styles.inputField}
                                                 disabled={(isBookingNotCompleted && bookingStatus?.value !== 'PU')}
-                                                value={
-                                                    phoneNumber
-                                                }
+                                                value={phoneNumber}
                                                 maxLength={10}
-                                                // onChange={e => {
-                                                //     const value =
-                                                //         e.target.value.replace(
-                                                //             /\D/g,
-                                                //             ''
-                                                //         );
-
-                                                //     setPhoneNumber(
-                                                //         value
-                                                //     );
-                                                // }}
                                                 onChange={(e) => {
                                                     const value = e.target.value.replace(/\D/g, '').slice(0, 10);
-
                                                     setPhoneNumber(value);
                                                     setLookupTrigger('mobile');
-
-                                                    setErrors((prev) => ({
-                                                        ...prev,
-                                                        phoneNumber: '',
-                                                    }));
+                                                    setErrors((prev) => ({ ...prev, phoneNumber: '', }));
                                                 }}
                                             />
                                             {errors.phoneNumber && (
-                                                <p
-                                                    className={
-                                                        styles.error
-                                                    }
-                                                >
-                                                    {
-                                                        errors.phoneNumber
-                                                    }
-                                                </p>
+                                                <p className={styles.error} > {errors.phoneNumber} </p>
                                             )}
                                         </div>
                                     </div>
@@ -1744,61 +1384,30 @@ const EditEVOfflineleads = () => {
                         </div>
                     </div>
                     <div className="row">
-                        {/* Email */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Email ID
-                            </label>
+                            <label className={styles.labelText} > Email ID</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
                                         type="email"
                                         autoComplete="off"
                                         placeholder="Email ID"
-                                        className={
-                                            styles.inputField
-                                        }
-                                        value={
-                                            emailId
-                                        }
+                                        className={styles.inputField}
+                                        value={emailId}
                                         disabled={(isBookingNotCompleted && bookingStatus?.value !== 'PU')}
-                                        // onChange={e =>
-                                        //     setEmailId(
-                                        //         e.target.value
-                                        //     )
-                                        // }
                                         onChange={(e) => {
                                             setEmailId(e.target.value);
                                             setLookupTrigger('email');
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                emailId: '',
-                                            }));
+                                            setErrors((prev) => ({ ...prev, emailId: '', }));
                                         }}
                                     />
-                                    {errors.emailId && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.emailId
-                                            }
-                                        </p>
+                                    {errors.emailId && (<p className={styles.error} > {errors.emailId} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Location */}
                         <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                State
-                            </label>
+                            <label className={styles.labelText}>State</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
@@ -1810,10 +1419,7 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
-                                    {errors.state && (
-                                        <p className={styles.error}>
-                                            {errors.state}
-                                        </p>
+                                    {errors.state && (<p className={styles.error}>{errors.state}</p>
                                     )}
                                 </div>
                             </div>
@@ -1821,9 +1427,7 @@ const EditEVOfflineleads = () => {
                     </div>
                     <div className="row">
                         <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                City
-                            </label>
+                            <label className={styles.labelText}>City</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
@@ -1841,19 +1445,13 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
-                                    {errors.city && (
-                                        <p className={styles.error}>
-                                            {errors.city}
-                                        </p>
+                                    {errors.city && (<p className={styles.error}>{errors.city}</p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Booking Date */}
                         <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Booking Date
-                            </label>
+                            <label className={styles.labelText}>Booking Date</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
@@ -1863,156 +1461,69 @@ const EditEVOfflineleads = () => {
                                         max={new Date().toLocaleDateString('en-CA')}
                                         onChange={(e) => {
                                             setBookingDate(e.target.value);
-
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                bookingDate: '',
-                                            }));
+                                            setErrors((prev) => ({ ...prev, bookingDate: '', }));
                                         }}
                                     />
-                                    {errors.bookingDate && (
-                                        <p className={styles.error}>
-                                            {errors.bookingDate}
-                                        </p>
+                                    {errors.bookingDate && (<p className={styles.error}>{errors.bookingDate}</p>
                                     )}
                                 </div>
                             </div>
                         </div>
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Location Link
-                            </label>
+                            <label className={styles.labelText} > Location Link</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
                                         type="url"
                                         autoComplete="off"
                                         placeholder="Google Maps Location Link"
-                                        className={
-                                            styles.inputField
-                                        }
-                                        value={
-                                            locationLink
-                                        }
-                                        onChange={e =>
-                                            setLocationLink(
-                                                e.target.value
-                                            )
-                                        }
+                                        className={styles.inputField}
+                                        value={locationLink}
+                                        onChange={e => setLocationLink(e.target.value)}
                                     />
-                                    {errors.locationLink && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.locationLink
-                                            }
-                                        </p>
+                                    {errors.locationLink && (<p className={styles.error} > {errors.locationLink} </p>
                                     )}
 
                                 </div>
                             </div>
                         </div>
-                        {/* Address */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Address
-                            </label>
+                            <label className={styles.labelText} > Address</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <textarea
                                         rows="3"
                                         placeholder="Address"
-                                        className={
-                                            styles.inputField
-                                        }
-                                        value={
-                                            address
-                                        }
-                                        onChange={e =>
-                                            setAddress(
-                                                e.target.value
-                                            )
-                                        }
+                                        className={styles.inputField}
+                                        value={address}
+                                        onChange={e => setAddress(e.target.value)}
                                     />
-                                    {errors.address && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.address
-                                            }
-                                        </p>
+                                    {errors.address && (<p className={styles.error} > {errors.address} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Price */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Price Including GST
-                            </label>
+                            <label className={styles.labelText} > Price Including GST</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
                                         type="text"
                                         autoComplete="off"
                                         placeholder="Price Including GST"
-                                        className={
-                                            styles.inputField
-                                        }
-                                        value={
-                                            price
-                                        }
+                                        className={styles.inputField}
+                                        value={price}
                                         onChange={e => {
-                                            const value =
-                                                e.target.value;
-
-                                            if (
-                                                /^\d{0,10}(\.\d{0,2})?$/.test(
-                                                    value
-                                                )
-                                            ) {
-                                                setPrice(
-                                                    value
-                                                );
-                                            }
+                                            const value = e.target.value;
+                                            if (/^\d{0,10}(\.\d{0,2})?$/.test(value)) { setPrice(value); }
                                         }}
                                     />
-                                    {errors.price && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.price
-                                            }
-                                        </p>
+                                    {errors.price && (<p className={styles.error} > {errors.price} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
                     </div>
-                    {/* =================================================
-                        VEHICLE DETAILS
-                    ================================================= */}
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
                             <label className={styles.featureLabel} htmlFor="Features"> Vehicle Details
@@ -2020,15 +1531,8 @@ const EditEVOfflineleads = () => {
                         </div>
                     </div>
                     <div className="row">
-                        {/* Vehicle Make */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Vehicle Make
-                            </label>
+                            <label className={styles.labelText} > Vehicle Make</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
@@ -2044,29 +1548,14 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
-                                    {errors.vehicleMake && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.vehicleMake
-                                            }
-                                        </p>
+                                    {errors.vehicleMake && (<p className={styles.error} > {errors.vehicleMake} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
                         {/* Vehicle Model */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Vehicle Model
-                            </label>
+                            <label className={styles.labelText} > Vehicle Model</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
@@ -2084,126 +1573,60 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
-                                    {errors.vehicleModel && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.vehicleModel
-                                            }
-                                        </p>
+                                    {errors.vehicleModel && (<p className={styles.error} > {errors.vehicleModel} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div className="row">
-                        {/* Battery Level */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Battery Level
-                            </label>
+                            <label className={styles.labelText} > Battery Level</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
-                                        options={
-                                            batteryLevelOptions
-                                        }
-                                        value={
-                                            batteryLevel
-                                        }
+                                        options={batteryLevelOptions}
+                                        value={batteryLevel}
                                         onChange={
                                             selectedOption => {
                                                 setBatteryLevel(
                                                     selectedOption
                                                 );
-                                                setErrors(
-                                                    prev => ({
-                                                        ...prev,
-                                                        batteryLevel:
-                                                            ''
-                                                    })
-                                                );
+                                                setErrors(prev => ({ ...prev, batteryLevel: '' }));
                                             }
                                         }
                                         labelledBy="Select Battery Level"
                                         closeOnChangedValue
                                         closeOnSelect
                                     />
-                                    {errors.batteryLevel && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.batteryLevel
-                                            }
-                                        </p>
+                                    {errors.batteryLevel && (<p className={styles.error} > {errors.batteryLevel} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Jump Start */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Jump Start Required
-                            </label>
+                            <label className={styles.labelText} > Jump Start Required</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
-                                        options={
-                                            jumpStartOptions
-                                        }
-                                        value={
-                                            jumpStartRequired
-                                        }
+                                        options={jumpStartOptions}
+                                        value={jumpStartRequired}
                                         onChange={
                                             selectedOption => {
-                                                setJumpStartRequired(
-                                                    selectedOption
-                                                );
-                                                setErrors(
-                                                    prev => ({
-                                                        ...prev,
-                                                        jumpStartRequired:
-                                                            ''
-                                                    })
-                                                );
+                                                setJumpStartRequired(selectedOption);
+                                                setErrors(prev => ({ ...prev, jumpStartRequired: '' }));
                                             }
                                         }
                                         labelledBy="Select Option"
                                         closeOnChangedValue
                                         closeOnSelect
                                     />
-                                    {errors.jumpStartRequired && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.jumpStartRequired
-                                            }
-                                        </p>
+                                    {errors.jumpStartRequired && (<p className={styles.error} > {errors.jumpStartRequired} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
                     </div>
-                    {/* =================================================
-                        PAYMENT DETAILS
-                    ================================================= */}
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
                             <label className={styles.featureLabel} htmlFor="Features"> Payment Details
@@ -2211,573 +1634,207 @@ const EditEVOfflineleads = () => {
                         </div>
                     </div>
                     <div className="row">
-                        {/* Payment Mode */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Mode of Payment
-                            </label>
+                            <label className={styles.labelText} > Mode of Payment</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
-                                        options={
-                                            paymentModeOptions
-                                        }
-                                        value={
-                                            paymentMode
-                                        }
+                                        options={paymentModeOptions}
+                                        value={paymentMode}
                                         onChange={
                                             selectedOption => {
-                                                setPaymentMode(
-                                                    selectedOption
-                                                );
-                                                setErrors(
-                                                    prev => ({
-                                                        ...prev,
-                                                        paymentMode:
-                                                            ''
-                                                    })
-                                                );
+                                                setPaymentMode(selectedOption);
+                                                setErrors(prev => ({ ...prev, paymentMode: '' }));
                                             }
                                         }
                                         labelledBy="Select Payment Mode"
                                         closeOnChangedValue
                                         closeOnSelect
                                     />
-                                    {errors.paymentMode && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.paymentMode
-                                            }
-                                        </p>
+                                    {errors.paymentMode && (<p className={styles.error} > {errors.paymentMode} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Payment Proof */}
                         {paymentMode?.value == 'online' && <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Payment Proof
-                            </label>
+                            <label className={styles.labelText} > Payment Proof</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
-                                    <div
-                                        className={
-                                            styles.uploadContainer
-                                        }
-                                    >
-                                        <span
-                                            className={
-                                                styles.uploadLabel
-                                            }
-                                        >
+                                    <div className={styles.uploadContainer} >
+                                        <span className={styles.uploadLabel} >
                                             {paymentProof.length >
                                                 0
                                                 ? paymentProof.length >
                                                     2
                                                     ? `${paymentProof[0].name}, ${paymentProof[1].name}... (${paymentProof.length - 2} more)`
-                                                    : paymentProof
-                                                        .map(
-                                                            file =>
-                                                                file.name
-                                                        )
-                                                        .join(
-                                                            ', '
-                                                        )
+                                                    : paymentProof.map(file => file.name).join(', ')
                                                 : 'Upload Payment Proof'}
                                         </span>
-                                        <label
-                                            htmlFor="galleryImage"
-                                            className={
-                                                styles.uploadButton
-                                            }
-                                        >
-                                            <MdOutlineCloudUpload />
-                                            Upload
-                                        </label>
+                                        <label htmlFor="galleryImage" className={styles.uploadButton} ><MdOutlineCloudUpload />Upload</label>
                                         <input
                                             type="file"
                                             multiple
                                             id="galleryImage"
                                             accept=".jpg,.jpeg,.png"
-                                            onChange={
-                                                handleGalleryChange
-                                            }
-                                            className={
-                                                styles.hiddenInput
-                                            }
+                                            onChange={handleGalleryChange}
+                                            className={styles.hiddenInput}
                                         />
                                     </div>
-                                    {errors.paymentProof &&
-                                        paymentProof.length ===
-                                        0 &&
-                                        existingPaymentProof.length ===
-                                        0 && (
-                                            <p
-                                                className={
-                                                    styles.error
-                                                }
-                                            >
-                                                {
-                                                    errors.paymentProof
-                                                }
-                                            </p>
-                                        )}
+                                    {errors.paymentProof && paymentProof.length === 0 && existingPaymentProof.length === 0 && (<p className={styles.error} > {errors.paymentProof} </p>
+                                    )}
                                 </div>
                             </div>
-                            {/* =================================================
-                                Existing Payment Proof
-                            ================================================= */}
                             {existingPaymentProof.length >
                                 0 && (
                                     <div className="row mt-2">
                                         <div className="col-xl-10 col-lg-12">
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    marginBottom:
-                                                        '10px'
-                                                }}
-                                            >
-                                                Existing Payment
-                                                Proof
-                                            </div>
-                                            <div
-                                                className={
-                                                    styles.galleryContainer
-                                                }
-                                            >
-                                                {existingPaymentProof.map(
-                                                    (
-                                                        file,
-                                                        index
-                                                    ) => {
-                                                        const imageUrl =
-                                                            getExistingImageUrl(
-                                                                file
-                                                            );
-                                                        return (
-                                                            <div
-                                                                className={
-                                                                    styles.imageContainer
-                                                                }
-                                                                key={
-                                                                    file?.id ||
-                                                                    index
-                                                                }
-                                                            >
-                                                                {imageUrl ? (
-                                                                    <img
-                                                                        src={
-                                                                            imageUrl
-                                                                        }
-                                                                        alt={`Existing Payment Proof ${index +
-                                                                            1
-                                                                            }`}
-                                                                        className={
-                                                                            styles.previewImage
-                                                                        }
-                                                                    />
-                                                                ) : (
-                                                                    <div
-                                                                        style={{
-                                                                            width:
-                                                                                '100%',
-                                                                            height:
-                                                                                '100px',
-                                                                            display:
-                                                                                'flex',
-                                                                            alignItems:
-                                                                                'center',
-                                                                            justifyContent:
-                                                                                'center',
-                                                                            background:
-                                                                                '#f5f5f5',
-                                                                            color:
-                                                                                '#777'
-                                                                        }}
-                                                                    >
-                                                                        Image
-                                                                        not
-                                                                        available
-                                                                    </div>
-                                                                )}
-                                                                <button
-                                                                    type="button"
-                                                                    className={
-                                                                        styles.removeButton
-                                                                    }
-                                                                    onClick={() =>
-                                                                        handleRemoveExistingProof(
-                                                                            index
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <AiOutlineClose
-                                                                        size={
-                                                                            20
-                                                                        }
-                                                                        style={{
-                                                                            padding:
-                                                                                '2px'
-                                                                        }}
-                                                                    />
-                                                                </button>
-
-                                                            </div>
-                                                        );
-                                                    }
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            {/* =================================================
-                                Newly Selected Payment Proof
-                            ================================================= */}
-                            {paymentProof.length >
-                                0 && (
-                                    <div className="row mt-2">
-                                        <div className="col-xl-10 col-lg-12">
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    marginBottom:
-                                                        '10px'
-                                                }}
-                                            >
-                                                New Payment
-                                                Proof
-                                            </div>
-                                            <div
-                                                className={
-                                                    styles.galleryContainer
-                                                }
-                                            >
-                                                {paymentProof.map(
-                                                    (
-                                                        file,
-                                                        index
-                                                    ) => (
+                                            <div style={{ fontWeight: 600, marginBottom: '10px' }} > Existing Payment Proof </div>
+                                            <div className={styles.galleryContainer} >
+                                                {existingPaymentProof.map((file, index) => {
+                                                    const imageUrl = getExistingImageUrl(file);
+                                                    return (
                                                         <div
-                                                            className={
-                                                                styles.imageContainer
-                                                            }
-                                                            key={`${file.name}-${file.lastModified}-${index}`}
+                                                            className={styles.imageContainer}
+                                                            key={file?.id || index}
                                                         >
-                                                            <img
-                                                                src={
-                                                                    paymentProofPreviews[
-                                                                    index
-                                                                    ]
-                                                                }
-                                                                alt={`Preview ${index +
-                                                                    1
-                                                                    }`}
-                                                                className={
-                                                                    styles.previewImage
-                                                                }
-                                                            />
+                                                            {imageUrl ? (
+                                                                <img
+                                                                    src={imageUrl}
+                                                                    alt={`Existing Payment Proof ${index + 1}`}
+                                                                    className={styles.previewImage}
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    style={{
+                                                                        width: '100%', height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', color: '#777'
+                                                                    }}
+                                                                >
+                                                                    Image not available
+                                                                </div>
+                                                            )}
                                                             <button
                                                                 type="button"
-                                                                className={
-                                                                    styles.removeButton
-                                                                }
-                                                                onClick={() =>
-                                                                    handleRemoveGalleryImage(
-                                                                        index
-                                                                    )
-                                                                }
+                                                                className={styles.removeButton}
+                                                                onClick={() => handleRemoveExistingProof(index)}
                                                             >
-                                                                <AiOutlineClose
-                                                                    size={
-                                                                        20
-                                                                    }
-                                                                    style={{
-                                                                        padding:
-                                                                            '2px'
-                                                                    }}
-                                                                />
+                                                                <AiOutlineClose size={20} style={{ padding: '2px' }} />
                                                             </button>
                                                         </div>
-                                                    )
+                                                    );
+                                                }
                                                 )}
                                             </div>
                                         </div>
                                     </div>
                                 )}
+                            {paymentProof.length > 0 && (
+                                <div className="row mt-2">
+                                    <div className="col-xl-10 col-lg-12">
+                                        <div style={{ fontWeight: 600, marginBottom: '10px' }} > New Payment Proof </div>
+                                        <div className={styles.galleryContainer} >
+                                            {paymentProof.map((file, index) => (
+                                                <div
+                                                    className={styles.imageContainer}
+                                                    key={`${file.name}-${file.lastModified}-${index}`}
+                                                >
+                                                    <img
+                                                        src={paymentProofPreviews[index]}
+                                                        alt={`Preview ${index + 1}`}
+                                                        className={styles.previewImage}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className={styles.removeButton}
+                                                        onClick={() => handleRemoveGalleryImage(index)}
+                                                    > <AiOutlineClose size={20} style={{ padding: '2px' }} />
+                                                    </button>
+                                                </div>
+                                            )
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>}
-                        {/* Service Terms and Conditions */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Service Terms and Conditions
-                            </label>
+                            <label className={styles.labelText} >Service Terms and Conditions</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
-                                    <div
-                                        className={
-                                            styles.uploadContainer
-                                        }
-                                    >
-                                        <span
-                                            className={
-                                                styles.uploadLabel
-                                            }
-                                        >
-                                            {serviceTnC.length >
-                                                0
-                                                ? serviceTnC.length >
-                                                    2
-                                                    ? `${serviceTnC[0].name}, ${serviceTnC[1].name}... (${serviceTnC.length - 2} more)`
-                                                    : serviceTnC
-                                                        .map(
-                                                            file =>
-                                                                file.name
-                                                        )
-                                                        .join(
-                                                            ', '
-                                                        )
-                                                : 'Upload Service Terms and Conditions'}
+                                    <div className={styles.uploadContainer}>
+                                        <span className={styles.uploadLabel} >
+                                            {serviceTnC.length > 0 ? serviceTnC.length > 2 ? `${serviceTnC[0].name}, ${serviceTnC[1].name}... (${serviceTnC.length - 2} more)` : serviceTnC.map(file => file.name).join(', ') : 'Upload Service Terms and Conditions'}
                                         </span>
-                                        <label
-                                            htmlFor="serviceTnCUpload"
-                                            className={
-                                                styles.uploadButton
-                                            }
-                                        >
-                                            <MdOutlineCloudUpload />
-                                            Upload
-                                        </label>
+                                        <label htmlFor="serviceTnCUpload" className={styles.uploadButton} > <MdOutlineCloudUpload /> Upload</label>
                                         <input
                                             type="file"
                                             multiple
                                             id="serviceTnCUpload"
                                             accept=".jpg,.jpeg,.png"
-                                            onChange={
-                                                handleGalleryChange2
-                                            }
-                                            className={
-                                                styles.hiddenInput
-                                            }
+                                            onChange={handleGalleryChange2}
+                                            className={styles.hiddenInput}
                                         />
                                     </div>
-                                    {errors.serviceTnC &&
-                                        serviceTnC.length ===
-                                        0 &&
-                                        existingServiceTnC.length ===
-                                        0 && (
-                                            <p
-                                                className={
-                                                    styles.error
-                                                }
-                                            >
-                                                {
-                                                    errors.serviceTnC
-                                                }
-                                            </p>
-                                        )}
+                                    {errors.serviceTnC && serviceTnC.length === 0 && existingServiceTnC.length === 0 && (<p className={styles.error} > {errors.serviceTnC} </p>
+                                    )}
                                 </div>
                             </div>
-
-                            {/* =================================================
-                                Existing Service T&C
-                            ================================================= */}
                             {existingServiceTnC.length >
                                 0 && (
                                     <div className="row mt-2">
                                         <div className="col-xl-10 col-lg-12">
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    marginBottom:
-                                                        '10px'
-                                                }}
-                                            >
-                                                Existing Payment
-                                                Proof
-                                            </div>
-                                            <div
-                                                className={
-                                                    styles.galleryContainer
-                                                }
-                                            >
-                                                {existingServiceTnC.map(
-                                                    (
-                                                        file,
-                                                        index
-                                                    ) => {
-                                                        const imageUrl =
-                                                            getExistingImageUrl(
-                                                                file
-                                                            );
-                                                        return (
-                                                            <div
-                                                                className={
-                                                                    styles.imageContainer
-                                                                }
-                                                                key={
-                                                                    file?.id ||
-                                                                    index
-                                                                }
-                                                            >
-                                                                {imageUrl ? (
-                                                                    <img
-                                                                        src={
-                                                                            imageUrl
-                                                                        }
-                                                                        alt={`Existing Payment Proof ${index +
-                                                                            1
-                                                                            }`}
-                                                                        className={
-                                                                            styles.previewImage
-                                                                        }
-                                                                    />
-                                                                ) : (
-                                                                    <div
-                                                                        style={{
-                                                                            width:
-                                                                                '100%',
-                                                                            height:
-                                                                                '100px',
-                                                                            display:
-                                                                                'flex',
-                                                                            alignItems:
-                                                                                'center',
-                                                                            justifyContent:
-                                                                                'center',
-                                                                            background:
-                                                                                '#f5f5f5',
-                                                                            color:
-                                                                                '#777'
-                                                                        }}
-                                                                    >
-                                                                        Image
-                                                                        not
-                                                                        available
-                                                                    </div>
-                                                                )}
-                                                                <button
-                                                                    type="button"
-                                                                    className={
-                                                                        styles.removeButton
+                                            <div style={{ fontWeight: 600, marginBottom: '10px' }} > Existing Payment Proof </div>
+                                            <div className={styles.galleryContainer} >
+                                                {existingServiceTnC.map((file, index) => {
+                                                    const imageUrl = getExistingImageUrl(file);
+                                                    return (
+                                                        <div className={styles.imageContainer} key={file?.id || index} >
+                                                            {imageUrl ? (
+                                                                <img
+                                                                    src={imageUrl
                                                                     }
-                                                                    onClick={() =>
-                                                                        handleRemoveExistingTnC(
-                                                                            index
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <AiOutlineClose
-                                                                        size={
-                                                                            20
-                                                                        }
-                                                                        style={{
-                                                                            padding:
-                                                                                '2px'
-                                                                        }}
-                                                                    />
-                                                                </button>
-                                                            </div>
-                                                        );
-                                                    }
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            {/* =================================================
-                                Newly Selected Payment Proof
-                            ================================================= */}
-                            {serviceTnC.length >
-                                0 && (
-                                    <div className="row mt-2">
-                                        <div className="col-xl-10 col-lg-12">
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    marginBottom:
-                                                        '10px'
-                                                }}
-                                            >
-                                                New Service T&C
-                                            </div>
-                                            <div
-                                                className={
-                                                    styles.galleryContainer
-                                                }
-                                            >
-                                                {serviceTnC.map(
-                                                    (
-                                                        file,
-                                                        index
-                                                    ) => (
-                                                        <div
-                                                            className={
-                                                                styles.imageContainer
-                                                            }
-                                                            key={`${file.name}-${file.lastModified}-${index}`}
-                                                        >
-                                                            <img
-                                                                src={
-                                                                    serviceTnCPreviews[
-                                                                    index
-                                                                    ]
-                                                                }
-                                                                alt={`Preview ${index +
-                                                                    1
-                                                                    }`}
-                                                                className={
-                                                                    styles.previewImage
-                                                                }
-                                                            />
+                                                                    alt={`Existing Payment Proof ${index + 1}`}
+                                                                    className={styles.previewImage}
+                                                                />
+                                                            ) : (
+                                                                <div style={{ width: '100%', height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', color: '#777' }} > Image not available </div>
+                                                            )}
                                                             <button
                                                                 type="button"
-                                                                className={
-                                                                    styles.removeButton
-                                                                }
-                                                                onClick={() =>
-                                                                    handleRemoveGalleryImage2(
-                                                                        index
-                                                                    )
-                                                                }
-                                                            >
-                                                                <AiOutlineClose
-                                                                    size={
-                                                                        20
-                                                                    }
-                                                                    style={{
-                                                                        padding:
-                                                                            '2px'
-                                                                    }}
-                                                                />
-                                                            </button>
+                                                                className={styles.removeButton}
+                                                                onClick={() => handleRemoveExistingTnC(index)}
+                                                            > <AiOutlineClose size={20} style={{ padding: '2px' }} /> </button>
                                                         </div>
-                                                    )
+                                                    );
+                                                }
                                                 )}
                                             </div>
                                         </div>
                                     </div>
                                 )}
+                            {serviceTnC.length > 0 && (
+                                <div className="row mt-2">
+                                    <div className="col-xl-10 col-lg-12">
+                                        <div style={{ fontWeight: 600, marginBottom: '10px' }} > New Service T&C </div>
+                                        <div className={styles.galleryContainer} >
+                                            {serviceTnC.map((file, index) => (
+                                                <div
+                                                    className={styles.imageContainer}
+                                                    key={`${file.name}-${file.lastModified}-${index}`}
+                                                >
+                                                    <img
+                                                        src={serviceTnCPreviews[index]}
+                                                        alt={`Preview ${index + 1}`} className={styles.previewImage}
+                                                    />
+                                                    <button type="button" className={styles.removeButton} onClick={() => handleRemoveGalleryImage2(index)} > <AiOutlineClose size={20} style={{ padding: '2px' }} /> </button>
+                                                </div>
+                                            )
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
-                    {/* =================================================
-                        BOOKING DETAILS
-                    ================================================= */}
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
                             <label className={styles.featureLabel} htmlFor="Features"> Booking Details
@@ -2785,48 +1842,20 @@ const EditEVOfflineleads = () => {
                         </div>
                     </div>
                     <div className="row">
-                        {/* Booking Status */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
-                                Booking Status
-                            </label>
+                            <label className={styles.labelText} > Booking Status</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
-                                        options={
-                                            bookingStatusOptions
-                                        }
-                                        value={
-                                            bookingStatus
-                                        }
+                                        options={bookingStatusOptions}
+                                        value={bookingStatus}
                                         onChange={
                                             selectedOption => {
-                                                setBookingStatus(
-                                                    selectedOption
-                                                );
-                                                setLeadStatus(
-                                                    selectedOption
-                                                );
-                                                setErrors(
-                                                    prev => ({
-                                                        ...prev,
-                                                        bookingStatus:
-                                                            '',
-                                                        bookingCompletedBy:
-                                                            ''
-                                                    })
-                                                );
-                                                if (
-                                                    selectedOption?.value !==
-                                                    'PU'
-                                                ) {
-                                                    setBookingCompletedBy(
-                                                        ''
-                                                    );
+                                                setBookingStatus(selectedOption);
+                                                setLeadStatus(selectedOption);
+                                                setErrors(prev => ({ ...prev, bookingStatus: '', bookingCompletedBy: '' }));
+                                                if (selectedOption?.value !== 'PU') {
+                                                    setBookingCompletedBy('');
                                                 }
                                             }
                                         }
@@ -2834,25 +1863,13 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue
                                         closeOnSelect
                                     />
-                                    {errors.bookingStatus && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.bookingStatus
-                                            }
-                                        </p>
+                                    {errors.bookingStatus && (<p className={styles.error} > {errors.bookingStatus} </p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Booking Completed Date */}
                         <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Booking Completed Date
-                            </label>
+                            <label className={styles.labelText}>Booking Completed Date</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <input
@@ -2862,44 +1879,45 @@ const EditEVOfflineleads = () => {
                                         max={new Date().toLocaleDateString('en-CA')}
                                         onChange={(e) => {
                                             setBookingCompletedDate(e.target.value);
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                bookingCompletedDate: '',
-                                            }));
+                                            setErrors((prev) => ({ ...prev, bookingCompletedDate: '', }));
                                         }}
                                         disabled={bookingStatus?.value !== 'PU'}
                                     />
-                                    {errors.bookingCompletedDate && (
-                                        <p className={styles.error}>
-                                            {errors.bookingCompletedDate}
-                                        </p>
+                                    {errors.bookingCompletedDate && (<p className={styles.error}>{errors.bookingCompletedDate}</p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Booking Completed By */}
                         <div className="col-lg-6">
-                            <label className={styles.labelText}>
-                                Booking Completed By
-                            </label>
+                            <label className={styles.labelText}>Booking Completed Time</label>
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <input
+                                        type="time"
+                                        className={styles.inputField}
+                                        value={bookingCompletedTime}
+                                        onChange={(e) => {
+                                            setBookingCompletedTime(e.target.value);
+                                            setErrors((prev) => ({ ...prev, bookingCompletedTime: '', }));
+                                        }}
+                                        disabled={bookingStatus?.value !== 'PU'}
+                                    />
+                                    {errors.bookingCompletedTime && (
+                                        <p className={styles.error}>{errors.bookingCompletedTime}</p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>Booking Completed By</label>
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
                                     <CustomDropdown
                                         options={driverOptions}
-                                        value={
-                                            driverOptions.find(
-                                                (driver) =>
-                                                    driver.value === bookingCompletedBy
-                                            ) || null
-                                        }
+                                        value={driverOptions.find((driver) => driver.value === bookingCompletedBy) || null}
                                         onChange={(selectedOption) => {
-                                            setBookingCompletedBy(
-                                                selectedOption?.value || ''
-                                            );
-                                            setErrors((prev) => ({
-                                                ...prev,
-                                                bookingCompletedBy: '',
-                                            }));
+                                            setBookingCompletedBy(selectedOption?.value || '');
+                                            setErrors((prev) => ({ ...prev, bookingCompletedBy: '', }));
                                         }}
                                         placeholder={
                                             driverListLoading
@@ -2912,35 +1930,22 @@ const EditEVOfflineleads = () => {
                                         closeOnChangedValue={true}
                                         closeOnSelect={true}
                                     />
-                                    {errors.bookingCompletedBy && (
-                                        <p className={styles.error}>
-                                            {errors.bookingCompletedBy}
-                                        </p>
+                                    {errors.bookingCompletedBy && (<p className={styles.error}>{errors.bookingCompletedBy}</p>
                                     )}
                                 </div>
                             </div>
                         </div>
-                        {/* Select Van - show only when booking is completed */}
                         {bookingStatus?.value === 'PU' && (
                             <div className="col-lg-6">
-                                <label className={styles.labelText}>
-                                    Select Van
-                                </label>
+                                <label className={styles.labelText}>Select Van</label>
                                 <div className="row">
                                     <div className="col-xl-10 col-lg-12">
                                         <CustomDropdown
                                             options={vanOptions}
-                                            value={
-                                                vanOptions.find(
-                                                    (van) => van.value === bookingVan
-                                                ) || null
-                                            }
+                                            value={vanOptions.find((van) => van.value === bookingVan) || null}
                                             onChange={(selectedOption) => {
                                                 setBookingVan(selectedOption?.value || '');
-                                                setErrors((prev) => ({
-                                                    ...prev,
-                                                    bookingVan: '',
-                                                }));
+                                                setErrors((prev) => ({ ...prev, bookingVan: '', }));
                                             }}
                                             placeholder={
                                                 vanListLoading
@@ -2954,53 +1959,20 @@ const EditEVOfflineleads = () => {
                                             closeOnSelect={true}
                                         />
                                         {errors.bookingVan && (
-                                            <p className={styles.error}>
-                                                {errors.bookingVan}
-                                            </p>
+                                            <p className={styles.error}>{errors.bookingVan}</p>
                                         )}
                                     </div>
                                 </div>
                             </div>
                         )}
                     </div>
-                    {/* =================================================
-                        BUTTONS
-                    ================================================= */}
                     <div className="row">
                         <div className="col-xl-11 col-lg-12">
                             <div className="row">
-                                <div
-                                    className={`col-lg-12 ${styles.editButton}`}
-                                >
-                                    <button
-                                        type="button"
-                                        className={
-                                            styles.editCancelBtn
-                                        }
-                                        onClick={
-                                            handleCancel
-                                        }
-                                        disabled={
-                                            loading
-                                        }
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        disabled={
-                                            loading
-                                        }
-                                        type="submit"
-                                        className={
-                                            styles.editSubmitBtn
-                                        }
-                                    >
-                                        {loading ? (
-                                            <>
-                                                <span className="spinner-border spinner-border-sm me-2"></span>
-
-                                                Updating...
-                                            </>
+                                <div className={`col-lg-12 ${styles.editButton}`} >
+                                    <button type="button" className={styles.editCancelBtn} onClick={handleCancel} disabled={loading}>Cancel</button>
+                                    <button disabled={loading} type="submit" className={styles.editSubmitBtn} >
+                                        {loading ? (<><span className="spinner-border spinner-border-sm me-2"></span>Updating...</>
                                         ) : (
                                             'Update'
                                         )}
