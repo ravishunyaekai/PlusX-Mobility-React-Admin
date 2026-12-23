@@ -564,7 +564,7 @@ const ChargerBookingList = () => {
         'City',
         'Status',
         'Driver Name',
-        'Driver Assign',
+        // 'Driver Assign',
         'Van Assign',
         'Action',
         '',
@@ -689,28 +689,28 @@ const ChargerBookingList = () => {
             },
         },
 
-        // van Assign
-        {
-            key: 'van_assign',
-            label: 'Van Assign',
-            relatedKeys: ['status', 'pod_id'],
-            format: (data, key, relatedKeys) => {
-                const isBookingConfirmed = ['CNF', 'A'].includes(data[relatedKeys[0]]);
-                const vanId = data.pod_id;
+        // // van Assign
+        // {
+        //     key: 'van_assign',
+        //     label: 'Van Assign',
+        //     relatedKeys: ['status', 'pod_id'],
+        //     format: (data, key, relatedKeys) => {
+        //         const isBookingConfirmed = ['CNF', 'A'].includes(data[relatedKeys[0]]);
+        //         const vanId = data.pod_id;
 
-                if (vanId) {
-                    return <span>{vanId}</span>;
-                }
-                return isBookingConfirmed && userDetails.departmentId == 1 ? (
-                    <img
-                        src={AddDriver}
-                        className="logo"
-                        onClick={() => openVanModal(data.booking_id)}
-                        alt="Assign Van"
-                    />
-                ) : null;
-            }
-        },
+        //         if (vanId) {
+        //             return <span>{vanId}</span>;
+        //         }
+        //         return isBookingConfirmed && userDetails.departmentId == 1 ? (
+        //             <img
+        //                 src={AddDriver}
+        //                 className="logo"
+        //                 onClick={() => openVanModal(data.booking_id)}
+        //                 alt="Assign Van"
+        //             />
+        //         ) : null;
+        //     }
+        // },
 
         // Action column
         {
