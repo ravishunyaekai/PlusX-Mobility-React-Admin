@@ -7,9 +7,10 @@ import BookingDetailsAccordion from '../../../SharedComponent/BookingDetails/Boo
 import Loader from '../../../SharedComponent/Loader/Loader.jsx';
 import { postRequestWithToken } from '../../../../api/Requests';
 import moment from 'moment';
+import { formatIndianNumber } from '../../../../utils/statusMapping.js';
 
 const statusMapping = {
-    'PNR' : 'Payment Not Received',
+    'PNR': 'Payment Not Received',
     'CNF': 'Booking Confirmed',
     'A'  : 'Assigned',
     'ER' : 'Enroute',
@@ -26,20 +27,20 @@ const statusMapping = {
 };
 
 const RoadAssistanceBookingDetails = () => {
-    const userDetails                         = JSON.parse(sessionStorage.getItem('userDetails'));
-    const navigate                            = useNavigate();
-    const { requestId }                       = useParams();
+    const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
+    const navigate = useNavigate();
+    const { requestId } = useParams();
     const [bookingDetails, setBookingDetails] = useState();
-    const [history, setHistory]               = useState([]);
-    const [feedBack, setFeedBack]             = useState();
-    const [loading, setLoading]               = useState(false);
+    const [history, setHistory] = useState([]);
+    const [feedBack, setFeedBack] = useState();
+    const [loading, setLoading] = useState(false);
 
     const fetchDetails = () => {
         setLoading(true);
         const obj = {
-            userId     : userDetails?.user_id,
-            email      : userDetails?.email,
-            request_id : requestId
+            userId: userDetails?.user_id,
+            email: userDetails?.email,
+            request_id: requestId
         };
         postRequestWithToken('ev-road-assistance-booking-details', obj, (response) => {
             if (response.code === 200) {
@@ -61,44 +62,44 @@ const RoadAssistanceBookingDetails = () => {
     }, []);
 
     const headerTitles = {
-        bookingIdTitle       : "Booking ID",
-        customerDetailsTitle : "Customer Details",
-        driverDetailsTitle   : "Driver Details",
+        bookingIdTitle: "Booking ID",
+        customerDetailsTitle: "Customer Details",
+        driverDetailsTitle: "Driver Details",
     };
-    let rsa_data  = (bookingDetails?.rsa_data != null) ? bookingDetails?.rsa_data.split(",") : [];
+    let rsa_data = (bookingDetails?.rsa_data != null) ? bookingDetails?.rsa_data.split(",") : [];
     const content = {
-        bookingId       : bookingDetails?.request_id,
-        customerId      : bookingDetails?.rider_id,
-        createdAt       :bookingDetails?.created_at, //moment(bookingDetails?.created_at).format('DD MMM YYYY h:mm A'),
-        driverName      : rsa_data ? rsa_data[0] : '',
-        driverContact   : rsa_data ? rsa_data[1] : '',
-        podId           : bookingDetails?.pod_id,
-        podName         : bookingDetails?.pod_name,
+        bookingId: bookingDetails?.request_id,
+        customerId: bookingDetails?.rider_id,
+        createdAt: bookingDetails?.created_at, //moment(bookingDetails?.created_at).format('DD MMM YYYY h:mm A'),
+        driverName: rsa_data ? rsa_data[0] : '',
+        driverContact: rsa_data ? rsa_data[1] : '',
+        podId: bookingDetails?.pod_id,
+        podName: bookingDetails?.pod_name,
         // custBookingCount : bookingDetails?.cust_booking_count || 0,
-        customerName    : bookingDetails?.name,
-        customerContact : `${bookingDetails?.country_code} ${bookingDetails?.contact_no}`,
-        imageUrl        : bookingDetails?.imageUrl,
+        customerName: bookingDetails?.name,
+        customerContact: `${bookingDetails?.country_code} ${bookingDetails?.contact_no}`,
+        imageUrl: bookingDetails?.imageUrl,
     };
     const sectionTitles1 = {
-        bookingStatus : "Booking Status",
-        price         : "Price",
-        vehicle       : "Vehicle",
-        address       : "Address",
-        parkingNumber : "Parking No.",
-        parkingFloor  : "Parking Floor",
-        current_percent:"Vehicle Battery %",
-       
+        bookingStatus: "Booking Status",
+        price: "Price",
+        vehicle: "Vehicle",
+        address: "Address",
+        parkingNumber: "Parking No.",
+        parkingFloor: "Parking Floor",
+        current_percent: "Vehicle Battery %",
+
     }
     const sectionContent1 = {
         bookingStatus : statusMapping[bookingDetails?.order_status] || bookingDetails?.order_status,
-        price         : bookingDetails?.price+" INR",
+        price         : formatIndianNumber(bookingDetails?.price)+" INR",
         vehicle        : bookingDetails?.vehicle_data,
         address : (
             <a
-                href    = {`https://www.google.com/maps?q=${bookingDetails?.pickup_latitude},${bookingDetails?.pickup_longitude}`}
-                target    = "_blank"
-                rel       = "noopener noreferrer"
-                className = 'linkSection'
+                href={`https://www.google.com/maps?q=${bookingDetails?.pickup_latitude},${bookingDetails?.pickup_longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className='linkSection'
             >
                 {bookingDetails?.pickup_address || 'View on Map'}
             </a>
@@ -109,11 +110,17 @@ const RoadAssistanceBookingDetails = () => {
     }
     return (
         <div className='main-container'>
-            { loading ? <Loader /> : 
+            {loading ? <Loader /> :
                 <>
                     <BookingDetailsHeader content={content} titles={headerTitles} sectionContent={sectionContent1} type='evRoadAssitanceBooking' feedBack={feedBack} />
                     <div className={styles.bookingDetailsSection}>
-                        <BookingLeftDetails titles={sectionTitles1} content={sectionContent1} type='evRoadAssitanceBooking' />
+                        <BookingLeftDetails
+                            titles={sectionTitles1}
+                            content={sectionContent1}
+                            type='evRoadAssitanceBooking'
+                            paymentProof={bookingDetails?.payment_proof || bookingDetails?.proof_of_transaction_url}
+                            serviceTnC={bookingDetails?.service_terms_condition_url}
+                        />
                         <BookingDetailsAccordion history={history} rsa={content} />
                     </div>
                 </>

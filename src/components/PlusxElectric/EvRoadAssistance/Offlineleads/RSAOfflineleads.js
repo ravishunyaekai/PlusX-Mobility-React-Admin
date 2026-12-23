@@ -14,19 +14,26 @@ import moment from 'moment';
 import Loader from "../../../SharedComponent/Loader/Loader";
 import EmptyList from '../../../SharedComponent/EmptyList/EmptyList';
 import List from '../../../SharedComponent/List/List';
+import { formatIndianNumber } from '../../../../utils/statusMapping';
 
 const statusMapping = {
+    'PNR': 'Payment Not Received',
     'CNF': 'Booking Confirmed',
-    // 'A': 'Assigned',
-    // 'ER': 'Enroute',
-    // 'RL': 'Charging Van Reached at Location',
-    // 'CS': 'Charging Started',
-    // 'CC': 'Charging Completed',
+    'A': 'Assigned',
+    'ER': 'Enroute',
+    'RL': 'Charging Van Reached at Location',
+    'CS': 'Charging Started',
+    'CC': 'Charging Completed',
     'PU': 'Completed',
-    // 'C': 'Cancelled',
-    // 'RO': 'Charging Van Reached at Office',
-    // 'PNR': 'Payment Not Received',
-};
+    'VP': 'Vehicle Pickup',
+    'RS': 'Reached Charging Spot',
+    'WC': 'Work Completed',
+    'DO': 'Drop Off',
+    'C': 'Cancelled',
+    'RO': 'Charging Van Reached at Office',
+    'NC': 'Not Converted'
+}
+
 const dynamicFilters = [
     {
         label: 'Status',
@@ -34,17 +41,27 @@ const dynamicFilters = [
         type: 'select',
         options: [
             { value: '', label: 'Select Status' },
-            { value: 'CNF', label: 'Booking Confirmed' },
-            // { value: 'A', label: 'Assigned' },
-            // { value: 'ER', label: 'Enroute' },
-            // { value: 'RL', label: 'Charging Van Reached at Location' },
-            // { value: 'CS', label: 'Charging Started' },
-            // { value: 'CC', label: 'Charging Completed' },
-            { value: 'PU', label: 'Completed' },
-            // { value: 'RO', label: 'Charging Van Reached at Office' },
-            // { value: 'C', label: 'Cancelled' },
+            { value: 'confirmed', label: 'Confirmed' },
+            { value: 'completed', label: 'Completed' },
+            { value: 'cancelled', label: 'Cancelled' },
+            { value: 'NC', label: 'Not Converted' }
         ]
     },
+    {
+        name: 'reason_for_non_conversion',
+        label: 'Reason for Non Conversion',
+        type: 'select',
+        options: [
+            { value: '', label: 'Select Reason for Non Conversion' },
+            { value: 'price_concern', label: 'Price Concern' },
+            { value: 'service_not_available', label: 'Service Not Available' },
+            { value: 'customer_not_interested', label: 'Customer Not Interested' },
+            { value: 'customer_unreachable', label: 'Customer Unreachable' },
+            { value: 'customer_will_book_later', label: 'Customer Will Book Later' },
+            { value: 'b2b_leads', label: 'B2B Leads' },
+            { value: 'other', label: 'Other' },
+        ]
+    }
 ];
 const searchTerm = [
     {
@@ -53,11 +70,6 @@ const searchTerm = [
         type: 'text'
     }
 ]
-
-const addButtonProps = {
-    heading: "Add New Booking",
-    link: "/electric/ev-road-assistance/add-rsa-offline-leads"
-};
 
 const RSAOfflineleads = () => {
     const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
@@ -78,7 +90,28 @@ const RSAOfflineleads = () => {
     const [loading, setLoading] = useState(false);
     const [rowOptions, setRowOptions] = useState([10, 25, 50, 100]);
     const [rowSelected, setARowSelected] = useState(10);
+    const [showBookingModal, setShowBookingModal] = useState(false);
 
+    const handleAddBookingClick = () => {
+        setShowBookingModal(true);
+    };
+
+    const handleBookingCompleted = (completed) => {
+        setShowBookingModal(false);
+
+        if (completed) {
+            navigate('/electric/ev-road-assistance/add-rsa-offline-leads?status=1');
+        } else {
+            // Change this route if "No" should open a different page.
+            navigate('/electric/ev-road-assistance/add-rsa-offline-leads?status=0');
+        }
+    };
+
+    const addButtonProps = {
+        heading: "Add New Booking",
+        link: "/electric/ev-road-assistance/add-rsa-offline-leads",
+        onClick: handleAddBookingClick,
+    };
     const handleCancelClick = (bookingId, riderId) => {
         setSelectedBookingId(bookingId);
         setSelectedRiderId(riderId)
@@ -93,7 +126,7 @@ const RSAOfflineleads = () => {
     const handleReasonChange = (e) => {
         setReason(e.target.value);
     };
-    const handleRoadAssistanceBookingDetails = (id) => navigate(`/electric/ev-road-assistance/booking-details/${id}`)
+    const handleRoadAssistanceBookingDetails = (id) => navigate(`/electric/ev-road-assistance/rsa-offline-lead-details/${id}`)
     const handleRoadAssistanceEditBookingDetails = (id) => {
         console.log('Edit ID:', id);
 
@@ -149,13 +182,13 @@ const RSAOfflineleads = () => {
             rowSelected,
             ...appliedFilters,
         };
-        postRequestWithToken('ev-road-assistance-booking-list', obj, async (response) => {
+        postRequestWithToken('ev-road-assistance-offline-booking-list', obj, async (response) => {
             if (response.code === 200) {
                 setChargerBookingList(response?.data);
                 setTotalPages(response?.total_page || 1);
                 setTotalCount(response?.total || 0)
             } else {
-                console.log('error in ev-road-assistance-booking-list', response);
+                console.log('error in ev-road-assistance-offline-booking-list', response);
             }
             setLoading(false);
         });
@@ -227,6 +260,37 @@ const RSAOfflineleads = () => {
     };
     return (
         <div className='main-container'>
+            {showBookingModal && (
+                <div className={style.modalOverlay}>
+                    <div className={style.bookingModal}>
+                        <button
+                            className={style.closeButton}
+                            onClick={() => setShowBookingModal(false)}
+                            aria-label="Close modal"
+                        >
+                            &times;
+                        </button>
+
+                        <h3>Is booking completed?</h3>
+
+                        <div className={style.modalActions}>
+                            <button
+                                className={style.editCancelBtn}
+                                onClick={() => handleBookingCompleted(false)}
+                            >
+                                No
+                            </button>
+
+                            <button
+                                className={style.editSubmitBtn}
+                                onClick={() => handleBookingCompleted(true)}
+                            >
+                                Yes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <SubHeader
                 heading="EV Road Assistance Offline Leads"
                 fetchFilteredData={fetchFilteredData}
@@ -254,12 +318,18 @@ const RSAOfflineleads = () => {
                             listData={chargerBookingList}
                             pageHeading="EV Road Assistance Offline Leads"
                             keyMapping={[
-                                { key: 'created_at', label: 'Date & Time', format: (date) => moment(date).format('DD MMM YYYY hh:mm A') },
+                                {
+                                    key: 'booking_date', label: 'Date & Time', format: (date) => {
+                                        return date
+                                            ? moment(date).format('DD MMM YYYY hh:mm A')
+                                            : '-';
+                                    }
+                                },
                                 { key: 'request_id', label: 'Order ID' },
                                 { key: 'name', label: 'Customer Name' },
-                                { key: 'price', label: 'Price', format: (price) => (price ? `${price.toFixed(2)} INR` : '0 INR') },
+                                { key: 'price', label: 'Price', format: (price) => (price ? `${formatIndianNumber(Number(price)?.toFixed(2))} INR` : '0 INR') },
                                 { key: 'order_status', label: 'Status', format: (status) => statusMapping[status] || status },
-                                { key: 'rsa_name', label: 'Driver Name' },
+                                { key: 'driver_name', label: 'Driver Name' },
                                 {
                                     key: 'action',
                                     label: 'Action',

@@ -88,7 +88,7 @@ const List = ({ list, tableHeaders, listData, keyMapping, pageHeading, onDeleteS
                                     {(pageHeading === "Total App Signup List") && (
                                         <>
                                             {access.includes('view') && (
-                                                <img src={View} alt="view" onClick={() => handleClickEvent('/mobility/app-signup/app-signup-details', data.rider_id)} />
+                                                <img src={View} alt="view" onClick={() => handleClickEvent(window?.location?.pathname?.includes('/electric/app-signup') ? '/electric/app-signup/app-signup-details' : '/mobility/app-signup/app-signup-details', data.rider_id)} />
                                             )}
                                         </>
                                     )}
@@ -103,6 +103,20 @@ const List = ({ list, tableHeaders, listData, keyMapping, pageHeading, onDeleteS
                                             {/* { access.includes('delete') && (
                                                 <img src={Delete} alt='delete' onClick={() => onDeleteSlot(data.station_id)} />
                                             )} */}
+                                        </>
+                                    )}
+                                    {pageHeading === "Mobile EV Charging Bookings" && (
+                                        <>
+                                            {access.includes('view') && (
+                                                <img src={View} alt="view" onClick={() => handleClickEvent('/electric/mobile-ev-charging/charging-booking-details', data?.booking_id )} />
+                                            )}
+                                        </>
+                                    )}
+                                    {pageHeading === "EV Road Assistance Bookings" && (
+                                        <>
+                                            {access.includes('view') && (
+                                                <img src={View} alt="view" onClick={() => handleClickEvent('/electric/ev-road-assistance/booking-details', data?.request_id )} />
+                                            )}
                                         </>
                                     )}
 
@@ -236,7 +250,7 @@ const List = ({ list, tableHeaders, listData, keyMapping, pageHeading, onDeleteS
                                     {pageHeading === 'EV Charger Bookings' && (
                                         <>
                                             {access.includes('view') && (
-                                                <img src={View} alt="view" onClick={() => handleClickEvent('/electric/charger-installation/ev-charger-booking-details', data.request_id)} />
+                                                <img src={View} alt="view" onClick={() => handleClickEvent('/electric/charger-installation/ev-charging-booking-details', data.request_id)} />
                                             )}
                                         </>
                                     )}
@@ -374,6 +388,17 @@ const List = ({ list, tableHeaders, listData, keyMapping, pageHeading, onDeleteS
                                             )}
                                             {access.includes('edit') && (
                                                 <img src={Edit} alt='edit' onClick={() => handleClickEvent('/electric/mobile-ev-charging/edit-charging-van', data.pod_id)} />
+                                            )}
+                                        </>
+                                    )}
+
+                                    {pageHeading === "EV Road Assistance Van List" && (
+                                        <>
+                                            {access.includes('view') && (
+                                                <img src={View} alt="view" onClick={() => handleClickEvent('/electric/ev-road-assistance/charging-van-details', data.pod_id)} />
+                                            )}
+                                            {access.includes('edit') && (
+                                                <img src={Edit} alt='edit' onClick={() => handleClickEvent('/electric/ev-road-assistance/edit-charging-van', data.pod_id)} />
                                             )}
                                         </>
                                     )}

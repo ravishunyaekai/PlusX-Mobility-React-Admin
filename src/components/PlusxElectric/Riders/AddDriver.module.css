@@ -5,6 +5,17 @@
   padding: 20px;
   color: #ffffff;
 }
+.passwordContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.eyeIcon {
+  position: absolute;
+  right: 25px;
+  font-size: 24px;
+  cursor: pointer;
+}
 .addStationContainer::-webkit-scrollbar {
   display: none;
 }
@@ -36,7 +47,8 @@
 }
 
 .labelText {
-  font-size: 1.5rem;
+  font-size: 16px;
+  font-weight: 500;
   color: #000;
   margin-bottom: 10px;
 }
@@ -511,7 +523,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: 1rem;
 }
 
 .mapButton {
@@ -623,7 +635,7 @@
 
 @media (max-width: 1440px) {
   .labelText {
-    font-size: 1.2rem;
+    /* font-size: 1.2rem; */
   }
 }
 
@@ -636,16 +648,16 @@
 
 @media (max-width: 1280px) {
   .labelText {
-    font-size: 1rem;
+    /* font-size: 1rem; */
   }
 }
 
 @media (max-width: 992px) {
   .checkboxText {
-    font-size: 0.9rem;
+    /* font-size: 0.9rem; */
   }
   .labelText {
-    font-size: 0.9rem;
+    /* font-size: 0.9rem; */
   }
 }
 
@@ -780,12 +792,12 @@
 }
 
 .countryCodeWrapper {
-    width: 40%;
+    width: 32.5%;
     min-width: 0;
 }
 
 .contactNumberWrapper {
-    width: 60%;
+    width: 67.5%;
     min-width: 0;
 }
 

@@ -94,7 +94,7 @@
 }
 .bookingId {
   font-size: 16px;
-  font-weight: bold;
+  /* font-weight: bold; */
   text-align: right;
 }
 .bookingId p {
@@ -112,6 +112,10 @@
 
 .invoiceDetails {
   text-align: right;
+}
+
+.invoiceDetails2 {
+  /* text-align: right; */
 }
 
 .serviceHeader {
@@ -148,13 +152,13 @@
 /* Ride Invoice details  */
 
 .logoSection {
-    text-align: center;
-    padding-bottom: 10px;
+    /* text-align: center; */
+    padding: 0px 20px;
 }
 
 .logoSection2 {
     /* text-align: center; */
-    padding-bottom: 10px;
+    padding-bottom: 10px;    
 }
 
 .logoImage {
@@ -172,9 +176,27 @@
     margin-top: 10px;
 }
 
+.invoiceBar2 {
+    /* background: #10b26c;
+    color: #fff; */
+    /* color: #10b26c; */
+    color: #000000;
+    background: #fff;
+    display: flex;
+    justify-content: space-between;
+    /* align-items: center; */
+    padding: 12px 20px;
+    border-radius: 10px !important;
+    margin-top: 10px;
+}
+
 .invoiceText {
     font-size: 20px;
     font-weight: 600;
+}
+
+.invoiceText2 {
+    font-size: 16px;
 }
 
 .bookingText {

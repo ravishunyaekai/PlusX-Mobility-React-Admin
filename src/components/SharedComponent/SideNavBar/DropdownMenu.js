@@ -8,14 +8,16 @@ export const menuItems = {
         { id: "chargingpackage",    label: "Charging Packages", path: "/electric/mobile-ev-charging/charging-package-list" },
         { id: "deviceList",         label: "Charging Van List",       path: "/electric/mobile-ev-charging/charging-van-list" },
         // { id: "areaList",           label: "Area List",         path: "/electric/mobile-ev-charging/area-list" },
+        // { id: "evOfflineLeads",    label: "EV Offline Leads",   path: "/electric/mobile-ev-charging/ev-offline-leads" },
         { id: "failedList",         label: "Failed Bookings",    path: "/electric/mobile-ev-charging/charging-failed-booking-list" },
     ],
     evRoadAssistance: [
         { id: "bookingList",        label: "Bookings",   path: "/electric/ev-road-assistance/booking-list" },
         { id: "timeSlot",           label: "Time Slot",      path: "/electric/ev-road-assistance/time-slot-list" },
         { id: "invoiceList",        label: "Invoice List",   path: "/electric/ev-road-assistance/invoice-list" },
-        // { id: "rsaOfflineLeads",    label: "RSA Offline Leads",   path: "/electric/ev-road-assistance/rsa-offline-leads" },
+        { id: "rsaOfflineLeads",    label: "RSA Offline Leads",   path: "/electric/ev-road-assistance/rsa-offline-leads" },
         { id: "failedBookingList",  label: "Failed Bookings", path: "/electric/ev-road-assistance/failed-booking-list" },
+        { id: "deviceList",         label: "Charging Van List",       path: "/electric/ev-road-assistance/charging-van-list" },
     ],
     chargerInstallation: [
         { id: "purchaseCustomerList",   label: "EV Products Installation",      path: "/electric/charger-installation/purchase-customer-list" },
@@ -38,6 +40,10 @@ export const menuItems = {
     userList: [
         { id: "activeUserList",  label: "Users List", path: "/mobility/user/user-list" },
         // { id: "deletedUserList", label: "Deleted User List",  path: "/mobility/user/delete-users-list" },
+    ],
+    signupListElectric: [
+        { id: "activeUser",  label: "App Sign Up List", path: "/electric/app-signup/app-signup-list" },
+        { id: "deletedUser", label: "Deleted Account",  path: "/electric/app-signup/deleted-account" },
     ],
     signupList: [
         { id: "activeUser",  label: "App Sign Up List", path: "/mobility/app-signup/app-signup-list" },

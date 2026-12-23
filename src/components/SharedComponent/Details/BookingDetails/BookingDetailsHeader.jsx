@@ -1,6 +1,7 @@
 import styles from '../details.module.css';
 import { useNavigate } from 'react-router-dom';
 import { StarRating } from '../../StarRating/StarRating';
+import { formatIndianNumber } from '../../../../utils/statusMapping';
 
 const BookingDetailsHeader = ({ content, titles, packageTitles, packageContent, sectionContent1, type, deviceBatteryData, feedBack }) => {
     const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
@@ -101,7 +102,7 @@ const BookingDetailsHeader = ({ content, titles, packageTitles, packageContent, 
                     </div>
                 )}
 
-                {(type === 'evInsurance' || type === 'portableChargerBooking' || type === 'pickAndDropBooking' || type === 'evRoadAssitanceBooking' || type === 'TruckDetails') && content.driverName && (
+                {(type === 'evInsurance' || type === 'portableChargerBooking' || type === 'failedPortableChargerBooking' || type === 'pickAndDropBooking' || type === 'evRoadAssitanceBooking' || type === 'TruckDetails') && content.driverName && (
                     <div className="col-xl-3 col-lg-6 col-12">
                         <div className={styles.detailsHeaderSection}>
                             <div className={styles.detailsImageSection}>
@@ -115,6 +116,119 @@ const BookingDetailsHeader = ({ content, titles, packageTitles, packageContent, 
                         </div>
                     </div>
                 )}
+                {type === 'evRoadAssitanceOfflineBooking' && (
+                    <div className="col-xl-3 col-lg-6 col-12">
+                        <div className={styles.detailsHeaderSection}>
+                            <div className={styles.detailsImageSection}></div>
+                            <div className={styles.infoBlock}>
+                                <span className={styles.infoHeading}>
+                                    {titles.customerDetailsTitle}
+                                </span>
+                                {content.customerName && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerName}
+                                    </span>
+                                )}
+                                {content.customerEmail && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerEmail}
+                                    </span>
+                                )}
+                                {content.customerContact && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerContact}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {type === 'evChargingeOfflineBooking' && (
+                    <div className="col-xl-3 col-lg-6 col-12">
+                        <div className={styles.detailsHeaderSection}>
+                            <div className={styles.detailsImageSection}></div>
+                            <div className={styles.infoBlock}>
+                                <span className={styles.infoHeading}>
+                                    {titles.customerDetailsTitle}
+                                </span>
+                                {content.customerName && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerName}
+                                    </span>
+                                )}
+                                {content.customerEmail && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerEmail}
+                                    </span>
+                                )}
+                                {content.customerContact && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.customerContact}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {type === 'evChargingeOfflineBooking' && content.packageName && (
+                    <div className="col-xl-3 col-lg-6 col-12">
+                        <div className={styles.detailsHeaderSection}>
+                            <div className={styles.detailsImageSection}></div>
+                            <div className={styles.infoBlock}>
+                                <span className={styles.infoHeading}>
+                                    {titles.packageDetailsTitle}
+                                </span>
+                                {content.packageName && (
+                                    <span className={styles.infoHeadText}>
+                                        {content.packageName}
+                                    </span>
+                                )}
+                                {content.packageServiceFee && (
+                                    <span className={styles.infoHeadText}>
+                                        Service Fee: ₹{formatIndianNumber(content.packageServiceFee)}
+                                    </span>
+                                )}
+                                {content.packageChargingCapacity && (
+                                    <span className={styles.infoHeadText}>
+                                        Charging Capacity: {formatIndianNumber(content.packageChargingCapacity)}kW
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {(type === 'failedPortableChargerBooking' ||
+                    type === 'portableChargerBooking') && (
+                        <div className="col-xl-3 col-lg-6 col-12">
+                            <div className={styles.detailsHeaderSection}>
+                                <div className={styles.detailsImageSection}></div>
+
+                                <div className={styles.infoBlock}>
+                                    <span className={styles.infoHeading}>
+                                        {titles.customerDetailsTitle}
+                                    </span>
+
+                                    {content.customerName && (
+                                        <span className={styles.infoHeadText}>
+                                            {content.customerName}
+                                        </span>
+                                    )}
+
+                                    {content.customerEmail && (
+                                        <span className={styles.infoText}>
+                                            {content.customerEmail}
+                                        </span>
+                                    )}
+
+                                    {content.customerContact && (
+                                        <span className={styles.infoText}>
+                                            {content.customerContact}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 {type === "portableChargerBooking" && packageContent && (
                     <div className="col-xl-3 col-lg-6 col-12">
                         <div className={styles.detailsHeaderSection}>

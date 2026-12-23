@@ -172,7 +172,7 @@ const Header = () => {
                 break;
 
             case "EV Charger Booking":
-                navigate(`/electric/charger-installation/ev-charger-booking-details/${extractedId}`);
+                navigate(`/electric/charger-installation/ev-charging-booking-details/${extractedId}`);
                 break;
     
             case "Charging Installation Service":

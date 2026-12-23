@@ -1,38 +1,97 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { getCountries, getCountryCallingCode } from "libphonenumber-js";
+import { State, City } from 'country-state-city';
 import styles from './AddOfflineleads.module.css';
-
-import {
-    postRequestWithToken,
-    getRequestWithToken
-} from '../../../../api/Requests';
-
-import {
-    toast,
-    ToastContainer
-} from 'react-toastify';
-
-import {
-    MdOutlineCloudUpload
-} from 'react-icons/md';
-
-import {
-    AiOutlineClose
-} from 'react-icons/ai';
-
+import { postRequestWithToken, getRequestWithToken, postRequestWithTokenAndFile } from '../../../../api/Requests';
+import { toast, ToastContainer } from 'react-toastify';
+import { MdOutlineCloudUpload } from 'react-icons/md';
+import { AiOutlineClose } from 'react-icons/ai';
 import 'react-toastify/dist/ReactToastify.css';
+import CustomDropdown, { CustomDropdownDisabled } from '../../../SharedComponent/UI/CustomDropdown/CustomDropdown';
 
-import CustomDropdown from '../../../SharedComponent/UI/CustomDropdown/CustomDropdown';
+export const reasonForNonConversionOptions = [
+    { value: 'price_concern', label: 'Price Concern' },
+    { value: 'service_not_available', label: 'Service Not Available' },
+    { value: 'customer_not_interested', label: 'Customer Not Interested' },
+    { value: 'customer_unreachable', label: 'Customer Unreachable' },
+    { value: 'customer_will_book_later', label: 'Customer Will Book Later' },
+    { value: 'b2b_leads', label: 'B2B Leads' },
+    { value: 'other', label: 'Other' },
+];
+
+export const reasonForNonConversionFilterOptions = [
+    { value: '', label: 'Select Reason' },
+    ...reasonForNonConversionOptions,
+];
+
+export const findReasonForNonConversionOption = (value) =>
+    reasonForNonConversionOptions.find((option) => option.value === value) || null;
+
+export const getReasonForNonConversionLabel = (value) => {
+    if (value === null || value === undefined || value === '') return '';
+    const option = findReasonForNonConversionOption(value);
+    return option?.label || String(value);
+};
 
 const EditOfflineleads = () => {
+    const location = useLocation();
+    const [status, setStatus] = useState('0');
+
+    const getStatusFromLeadStatus = (selectedLeadStatus) => {
+        return selectedLeadStatus?.value === 'NC' ? '1' : '0';
+    };
+
     const navigate = useNavigate();
     const { id } = useParams();
     const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
-
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [fetchingData, setFetchingData] = useState(true);
+
+    // =========================
+    // Rider Lookup Details
+    // =========================
+    const [riderLookupLoading, setRiderLookupLoading] = useState(false);
+    const [riderLookupMessage, setRiderLookupMessage] = useState('');
+    const [lookupTrigger, setLookupTrigger] = useState('');
+
+    const lastLookupRef = useRef('');
+    const lookupRequestRef = useRef(0);
+    const normalizeLeadStatus = (value) => {
+        const normalized = String(value || '').trim().toUpperCase();
+
+        const statusMap = {
+            CONFIRMED: 'CNF',
+            CNF: 'CNF',
+            'NOT CONVERTED': 'NC',
+            'NOT_CONVERTED': 'NC',
+            NC: 'NC',
+            COMPLETED: 'PU',
+            PU: 'PU',
+            CANCELLED: 'C',
+            CANCELED: 'C',
+            C: 'C',
+        };
+
+        return statusMap[normalized] || '';
+    };
+
+    const normalizeReasonValue = (value) => {
+        if (!value) return null;
+
+        const normalized = String(value)
+            .trim()
+            .toLowerCase()
+            .replace(/[\s-]+/g, '_');
+
+        return (
+            reasonForNonConversionOptions.find(
+                option => option.value.toLowerCase() === normalized ||
+                    option.label.toLowerCase() === String(value).trim().toLowerCase()
+            ) || null
+        );
+    };
 
     // =========================================================
     // Customer Details
@@ -41,16 +100,95 @@ const EditOfflineleads = () => {
     const [customerName, setCustomerName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [emailId, setEmailId] = useState('');
+    const [state, setState] = useState(null);
+    const [city, setCity] = useState(null);
     const [locationLink, setLocationLink] = useState('');
     const [address, setAddress] = useState('');
     const [price, setPrice] = useState('');
+
+    // Lead Details are displayed only when the URL contains status=0.
+    const leadStatusOptions = [
+        { value: 'CNF', label: 'Confirmed' },
+        { value: 'NC', label: 'Not Converted' },
+        { value: 'PU', label: 'Completed' },
+        { value: 'C', label: 'Cancelled' },
+    ];
+
+    const [leadStatus, setLeadStatus] = useState(null);
+    const [cancellationRemarks, setCancellationRemarks] = useState('');
+    const [reasonForNonConversion, setReasonForNonConversion] = useState(null);
+    const [leadRemarks, setLeadRemarks] = useState('');
+    const [driverMatch, setDriverMatch] = useState({ rsa_id: null, name: null });
+    const [isBookingNotCompleted, setIsBookingNotCompleted] = useState(false);
+    const [lockedContact, setLockedContact] = useState({ mobile: false, email: false });
+
+
+    // =========================
+    // State Dropdown Options - India
+    // =========================
+    const stateOptions = useMemo(() => {
+        return State.getStatesOfCountry('IN')
+            .map((item) => ({
+                value: item.name,
+                label: item.name,
+                isoCode: item.isoCode,
+            }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, []);
+
+    // =========================
+    // City Dropdown Options
+    // Depends on selected state
+    // =========================
+    const cityOptions = useMemo(() => {
+        if (!state?.isoCode) {
+            return [];
+        }
+
+        return City.getCitiesOfState('IN', state.isoCode)
+            .map((item) => ({
+                value: item.name,
+                label: item.name,
+            }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }, [state]);
+
+    // =========================
+    // Handle State Change
+    // =========================
+    const handleStateChange = (selectedOption) => {
+        setState(selectedOption || null);
+
+        // Reset city whenever state changes
+        setCity(null);
+
+        setErrors((prev) => ({
+            ...prev,
+            state: '',
+            city: '',
+        }));
+    };
+
+    // =========================
+    // Handle City Change
+    // =========================
+    const handleCityChange = (selectedOption) => {
+        setCity(selectedOption || null);
+
+        setErrors((prev) => ({
+            ...prev,
+            city: '',
+        }));
+    };
 
     // =========================================================
     // Vehicle Details
     // =========================================================
 
-    const [vehicleMake, setVehicleMake] = useState('');
-    const [vehicleModel, setVehicleModel] = useState('');
+    const [vehicleList, setVehicleList] = useState([]);
+    const [vehicleListLoading, setVehicleListLoading] = useState(false);
+    const [vehicleMake, setVehicleMake] = useState(null);
+    const [vehicleModel, setVehicleModel] = useState(null);
 
     const [batteryLevel, setBatteryLevel] = useState(null);
     const [jumpStartRequired, setJumpStartRequired] =
@@ -62,6 +200,7 @@ const EditOfflineleads = () => {
 
     // Newly selected files
     const [paymentProof, setPaymentProof] = useState([]);
+    const [serviceTnC, setServiceTnC] = useState([]);
 
     // Preview URLs for newly selected files
     const [paymentProofPreviews, setPaymentProofPreviews] =
@@ -71,16 +210,202 @@ const EditOfflineleads = () => {
     const [existingPaymentProof, setExistingPaymentProof] =
         useState([]);
 
+    // Preview URLs for newly selected files
+    const [serviceTnCPreviews, setServiceTnCPreviews] =
+        useState([]);
+
+    // Already uploaded files
+    const [existingServiceTnC, setexistingServiceTnC] =
+        useState([]);
+
     const [paymentMode, setPaymentMode] = useState(null);
+
+    // =========================================================
+    // COUNTRY CODE OPTIONS
+    // =========================================================
+    const [countryCode, setCountryCode] = useState("+91");
+    const countryCodeOptions = useMemo(() => {
+        const displayNames = new Intl.DisplayNames(
+            ["en"],
+            {
+                type: "region",
+            }
+        );
+
+        return getCountries()
+            .map((country) => {
+                let countryName = country;
+
+                try {
+                    countryName =
+                        displayNames.of(country) || country;
+                } catch (error) {
+                    countryName = country;
+                }
+
+                let callingCode = "";
+
+                try {
+                    callingCode =
+                        `+${getCountryCallingCode(country)}`;
+                } catch (error) {
+                    console.error(
+                        `Unable to get calling code for ${country}`,
+                        error
+                    );
+
+                    return null;
+                }
+
+                return {
+                    value: callingCode,
+                    label: `${countryName} (${callingCode})`,
+                    countryName,
+                    country,
+                };
+            })
+            .filter(Boolean)
+            .sort((a, b) =>
+                a.countryName.localeCompare(
+                    b.countryName
+                )
+            );
+    }, []);
+
+    // =========================================================
+    // SELECTED COUNTRY CODE
+    // =========================================================
+
+    const selectedCountryCode =
+        countryCodeOptions.find(
+            (option) =>
+                option.value === countryCode
+        ) || null;
+
+    // =========================================================
+    // COUNTRY CODE CHANGE
+    // =========================================================
+
+    const handleCountryCodeChange = (
+        selectedOption
+    ) => {
+        let selectedValue = "";
+
+        if (
+            selectedOption &&
+            typeof selectedOption === "object"
+        ) {
+            selectedValue =
+                selectedOption?.value || "";
+        } else {
+            selectedValue =
+                selectedOption || "";
+        }
+
+        setCountryCode(selectedValue);
+
+        if (selectedValue) {
+            setErrors((prev) => ({
+                ...prev,
+                countryCode: "",
+            }));
+        }
+    };
 
     // =========================================================
     // Booking Details
     // =========================================================
 
     const [bookingStatus, setBookingStatus] = useState(null);
-    const [bookingCompletedBy, setBookingCompletedBy] =
-        useState('');
+    const [bookingCompletedDate, setBookingCompletedDate] = useState('');
+    const [bookingDate, setBookingDate] = useState('');
+    const [bookingCompletedBy, setBookingCompletedBy] = useState('');
+    const [bookingVan, setBookingVan] = useState('');
+    const [driverOptions, setDriverOptions] = useState([]);
+    const [vanOptions, setVanOptions] = useState([]);
+    const [driverListLoading, setDriverListLoading] = useState(false);
+    const [vanListLoading, setVanListLoading] = useState(false);
 
+    // =========================
+    // Fetch Van List
+    // =========================
+    useEffect(() => {
+        if (!userDetails?.access_token) return;
+
+        setVanListLoading(true);
+
+        postRequestWithToken(
+            'all-rsa-van-list',
+            {
+                email: userDetails?.email,
+                userId: userDetails?.user_id,
+                service_type: 'EV Roadside Assistance',
+            },
+            (response) => {
+                if (
+                    response?.code === 200 &&
+                    response?.status === 1
+                ) {
+                    const options = (response?.data || []).map(
+                        (van) => ({
+                            value: String(van.value),
+                            label: van.label,
+                        })
+                    );
+
+                    setVanOptions(options);
+                } else {
+                    toast.error(
+                        response?.message?.[0] ||
+                        'Unable to fetch vans.'
+                    );
+                }
+
+                setVanListLoading(false);
+            }
+        );
+    }, [userDetails?.access_token]);
+
+    // =========================
+    // Fetch Driver List
+    // =========================
+    useEffect(() => {
+        if (!userDetails?.access_token) return;
+
+        setDriverListLoading(true);
+
+        postRequestWithToken(
+            'all-rsa-list',
+            {
+                email: userDetails?.email,
+                userId: userDetails?.user_id,
+                service_type: 'EV Roadside Assistance',
+            },
+            (response) => {
+                if (
+                    response?.code === 200 &&
+                    response?.status === 1
+                ) {
+                    const options = (response?.data || []).map(
+                        (driver) => ({
+                            value: driver.rsa_name,
+                            label: driver.rsa_name,
+                            rsa_id: driver.rsa_id,
+                        })
+                    );
+
+                    setDriverOptions(options);
+                } else {
+                    toast.error(
+                        response?.message?.[0] ||
+                        'Unable to fetch drivers.'
+                    );
+                }
+
+                setDriverListLoading(false);
+            }
+        );
+    }, [userDetails?.access_token]);
     // =========================================================
     // Dropdown Options
     // =========================================================
@@ -108,25 +433,17 @@ const EditOfflineleads = () => {
     ];
 
     const paymentModeOptions = [
-        {
-            value: 'cash',
-            label: 'Cash'
-        },
-        {
-            value: 'online',
-            label: 'Online'
-        }
+        { value: 'cash', label: 'Cash' },
+        { value: 'online', label: 'Online' }
     ];
 
+    // Keep UI values aligned with the backend order-status codes.
+    // Cancelled booking handling is intentionally excluded.
     const bookingStatusOptions = [
-        {
-            value: 'confirmed',
-            label: 'Confirmed'
-        },
-        {
-            value: 'completed',
-            label: 'Completed'
-        }
+        { value: 'CNF', label: 'Confirmed' },
+        { value: 'NC', label: 'Not Converted' },
+        { value: 'PU', label: 'Completed' },
+        { value: 'C', label: 'Cancelled' },
     ];
 
     // =========================================================
@@ -158,19 +475,15 @@ const EditOfflineleads = () => {
     // =========================================================
 
     const getDropdownValue = (options, value) => {
-        if (
-            value === null ||
-            value === undefined ||
-            value === ''
-        ) {
+        if (value === null || value === undefined || value === '') {
             return null;
         }
 
         return (
             options.find(
-                option =>
-                    String(option.value).toLowerCase() ===
-                    String(value).toLowerCase()
+                (option) =>
+                    String(option.value).trim().toLowerCase() ===
+                    String(value).trim().toLowerCase()
             ) || null
         );
     };
@@ -196,6 +509,251 @@ const EditOfflineleads = () => {
         );
     };
 
+    // =========================
+    // Normalize Vehicle API Data
+    // Supports:
+    // [{ make: 'Tata', model: 'Nexon EV' }]
+    // [{ make: 'Tata', models: ['Nexon EV'] }]
+    // [{ make: 'Tata', models: [{ model: 'Nexon EV' }] }]
+    // =========================
+    const normalizeVehicleData = (responseData) => {
+        let rows = responseData;
+
+        // Handle common nested response structures.
+        if (!Array.isArray(rows)) {
+            rows =
+                rows?.vehicles ||
+                rows?.vehicleList ||
+                rows?.vehicle_brand_list ||
+                rows?.data ||
+                [];
+        }
+
+        if (!Array.isArray(rows)) {
+            return [];
+        }
+
+        const normalized = [];
+
+        rows.forEach((item) => {
+            if (!item || typeof item !== 'object') {
+                return;
+            }
+
+            const make = String(
+                item.make ?? item.value ?? ''
+            ).trim();
+
+            if (!make) {
+                return;
+            }
+
+            // Response contains a flat make/model row.
+            if (item.model != null && !Array.isArray(item.models)) {
+                const model = String(item.model).trim();
+
+                if (model) {
+                    normalized.push({ make, model });
+                }
+
+                return;
+            }
+
+            // Response contains a make with a models array.
+            if (Array.isArray(item.models)) {
+                item.models.forEach((modelItem) => {
+                    const model =
+                        typeof modelItem === 'string'
+                            ? modelItem.trim()
+                            : String(
+                                modelItem?.model ??
+                                modelItem?.label ??
+                                modelItem?.value ??
+                                ''
+                            ).trim();
+
+                    if (model) {
+                        normalized.push({ make, model });
+                    }
+                });
+
+                return;
+            }
+
+            // Handle a make-only item if returned by the API.
+            normalized.push({ make, model: '' });
+        });
+
+        // Remove duplicate make/model combinations.
+        const unique = new Map();
+
+        normalized.forEach(({ make, model }) => {
+            const key = `${make.toLowerCase()}::${model.toLowerCase()}`;
+
+            if (!unique.has(key)) {
+                unique.set(key, { make, model });
+            }
+        });
+
+        return Array.from(unique.values());
+    };
+
+    // =========================
+    // Fetch Vehicle Makes/Models
+    // =========================
+    useEffect(() => {
+        if (!userDetails?.access_token) {
+            return;
+        }
+
+        setVehicleListLoading(true);
+
+        postRequestWithToken(
+            'vehicle-brand-list',
+            {
+                email: userDetails?.email,
+                userId: userDetails?.user_id
+            },
+            (response) => {
+                if (
+                    response?.code === 200 ||
+                    response?.status === 1
+                ) {
+                    const responseData = response?.data ?? [];
+
+                    const normalizedVehicles =
+                        normalizeVehicleData(responseData);
+
+                    setVehicleList(normalizedVehicles);
+
+                    if (normalizedVehicles.length === 0) {
+                        toast.error(
+                            'No vehicle makes or models were returned by the API.'
+                        );
+                    }
+                } else {
+                    toast.error(
+                        response?.message?.[0] ||
+                        response?.message ||
+                        'Unable to fetch vehicle makes and models.'
+                    );
+                }
+
+                setVehicleListLoading(false);
+            }
+        );
+    }, [userDetails?.access_token]);
+
+    // =========================
+    // Vehicle Make Dropdown
+    // =========================
+    const vehicleMakeOptions = useMemo(() => {
+        const uniqueMakes = [
+            ...new Set(
+                vehicleList
+                    .map((vehicle) => vehicle.make)
+                    .filter(Boolean)
+            )
+        ];
+
+        return uniqueMakes
+            .sort((a, b) => a.localeCompare(b))
+            .map((make) => ({
+                value: make,
+                label: make
+            }));
+    }, [vehicleList]);
+
+    // =========================
+    // Vehicle Model Dropdown
+    // Filter models by selected make.
+    // =========================
+    const vehicleModelOptions = useMemo(() => {
+        if (!vehicleMake?.value) {
+            return [];
+        }
+
+        const uniqueModels = [
+            ...new Set(
+                vehicleList
+                    .filter(
+                        (vehicle) =>
+                            vehicle.make === vehicleMake.value
+                    )
+                    .map((vehicle) => vehicle.model)
+                    .filter(Boolean)
+            )
+        ];
+
+        return uniqueModels
+            .sort((a, b) => a.localeCompare(b))
+            .map((model) => ({
+                value: model,
+                label: model
+            }));
+    }, [vehicleList, vehicleMake]);
+
+    useEffect(() => {
+        if (vehicleList.length === 0) {
+            return;
+        }
+
+        setVehicleMake((currentMake) => {
+            if (!currentMake?.value) {
+                return null;
+            }
+
+            return (
+                getDropdownValue(
+                    vehicleMakeOptions,
+                    currentMake.value
+                ) || currentMake
+            );
+        });
+    }, [vehicleList, vehicleMakeOptions]);
+
+    useEffect(() => {
+        if (!vehicleMake?.value || vehicleList.length === 0) {
+            return;
+        }
+
+        setVehicleModel((currentModel) => {
+            if (!currentModel?.value) {
+                return null;
+            }
+
+            return (
+                getDropdownValue(
+                    vehicleModelOptions,
+                    currentModel.value
+                ) || currentModel
+            );
+        });
+    }, [vehicleList, vehicleMake, vehicleModelOptions]);
+
+    const handleVehicleMakeChange = (selectedOption) => {
+        setVehicleMake(selectedOption || null);
+
+        // Reset the model when its make changes.
+        setVehicleModel(null);
+
+        setErrors((prev) => ({
+            ...prev,
+            vehicleMake: '',
+            vehicleModel: ''
+        }));
+    };
+
+    const handleVehicleModelChange = (selectedOption) => {
+        setVehicleModel(selectedOption || null);
+
+        setErrors((prev) => ({
+            ...prev,
+            vehicleModel: ''
+        }));
+    };
+
+
     // =========================================================
     // Normalize Existing Payment Proof
     // =========================================================
@@ -210,6 +768,23 @@ const EditOfflineleads = () => {
         }
 
         return [paymentProofData];
+    };
+
+
+    // =========================================================
+    // Normalize Existing Payment Proof
+    // =========================================================
+
+    const normalizeServiceTnC = serviceTnCData => {
+        if (!serviceTnCData) {
+            return [];
+        }
+
+        if (Array.isArray(serviceTnCData)) {
+            return serviceTnCData;
+        }
+
+        return [serviceTnCData];
     };
 
     // =========================================================
@@ -238,6 +813,39 @@ const EditOfflineleads = () => {
     // =========================================================
     // Fetch Existing Booking
     // =========================================================
+    const getBookingStatusOption = (booking) => {
+        const orderStatus = String(
+            booking?.order_status ?? booking?.booking_status ?? ''
+        ).trim().toUpperCase();
+
+        // Use order_status as the primary source.
+        if (orderStatus === 'NC' || orderStatus === 'NOT CONVERTED') {
+            return getDropdownValue(bookingStatusOptions, 'NC');
+        }
+
+        if (['PU', 'COM', 'CMP', 'COMPLETED'].includes(orderStatus)) {
+            return getDropdownValue(bookingStatusOptions, 'PU');
+        }
+
+        if (['CNF', 'A', 'CONFIRMED'].includes(orderStatus)) {
+            return getDropdownValue(bookingStatusOptions, 'CNF');
+        }
+
+        // Fallback to is_booking_completed only if order_status is missing.
+        const completedValue = String(
+            booking?.is_booking_completed ?? ''
+        ).trim().toLowerCase();
+
+        if (['yes', '1', 'true', 'completed'].includes(completedValue)) {
+            return getDropdownValue(bookingStatusOptions, 'PU');
+        }
+
+        if (['no', '0', 'false', 'confirmed'].includes(completedValue)) {
+            return getDropdownValue(bookingStatusOptions, 'CNF');
+        }
+
+        return null;
+    };
 
     const getBookingDetails = () => {
         setFetchingData(true);
@@ -245,248 +853,241 @@ const EditOfflineleads = () => {
         const obj = {
             userId: userDetails?.user_id,
             email: userDetails?.email,
-            request_id: id
+            request_id: id,
         };
 
         postRequestWithToken(
-            'ev-road-assistance-booking-details',
+            'ev-road-assistance-offline-booking-details',
             obj,
-            response => {
-                console.log(
-                    'Get booking details response:',
-                    response
-                );
-
+            (response) => {
                 try {
                     if (
                         response?.status === 1 ||
                         response?.code === 200
                     ) {
-                        const booking =
-                            response?.data?.booking || {};
+                        const booking = response?.data?.booking || {};
+                        const history = response?.data?.history || [];
+                        // Lead Details
+                        const savedLeadStatus = normalizeLeadStatus(booking.lead_status);
 
-                        const history =
-                            response?.data?.history || [];
+                        const selectedLeadStatus =
+                            getDropdownValue(leadStatusOptions, savedLeadStatus) ||
+                            getDropdownValue(leadStatusOptions, 'CNF');
 
-                        console.log(
-                            'Booking:',
-                            booking
+                        setLeadStatus(selectedLeadStatus);
+                        setBookingStatus(selectedLeadStatus);
+
+                        // NC = status 1; all other statuses = status 0
+                        setStatus(savedLeadStatus === 'NC' ? '1' : '0');
+                        setReasonForNonConversion(
+                            normalizeReasonValue(booking.reason_for_non_conversion)
                         );
+                        setLeadRemarks(booking.lead_remarks || '');
 
-                        console.log(
-                            'History:',
-                            history
+                        // Customer details
+                        setCustomerName(booking.customer_name || booking.name || '');
+                        setIsBookingNotCompleted(
+                            String(booking.is_booking_completed || 'Yes').trim().toLowerCase() === 'no'
                         );
-
-                        // =================================================
-                        // Customer Details
-                        // =================================================
-
-                        setCustomerName(
-                            booking?.name || ''
-                        );
-
                         setPhoneNumber(
-                            booking?.contact_no || ''
+                            String(
+                                booking.mobile_no ||
+                                booking.contact_no ||
+                                ''
+                            )
+                                .replace(/\D/g, '')
+                                .slice(-10)
                         );
 
-                        /*
-                         * Your API response does not contain email.
-                         * Keep the existing form field empty.
-                         */
-                        setEmailId('');
+                        setEmailId(booking.email_id || booking.email || '');
+                        setBookingCompletedDate(booking.booking_completed_date || '');
+                        setBookingDate(booking.booking_date || '');
 
-                        /*
-                         * Your API response does not contain
-                         * location_link separately.
-                         *
-                         * We can create Google Maps link from
-                         * latitude + longitude.
-                         */
-                        if (
-                            booking?.pickup_latitude &&
-                            booking?.pickup_longitude
-                        ) {
-                            setLocationLink(
-                                `https://www.google.com/maps?q=${booking.pickup_latitude},${booking.pickup_longitude}`
-                            );
-                        } else {
-                            setLocationLink('');
+                        // Country calling code
+                        const savedCountryCode = String(booking.country_code || '+91');
+                        const normalizedCountryCode = savedCountryCode.startsWith('+')
+                            ? savedCountryCode
+                            : `+${savedCountryCode}`;
+                        const matchedCountryCode = countryCodeOptions.find(
+                            (option) => option.value === normalizedCountryCode
+                        );
+
+                        if (matchedCountryCode) {
+                            setCountryCode(matchedCountryCode.value);
                         }
 
-                        setAddress(
-                            booking?.pickup_address || ''
+                        // State dropdown: must receive an option object.
+                        const matchedState = getDropdownValue(
+                            stateOptions,
+                            booking.state
+                        );
+
+                        const selectedState = matchedState
+                            ? {
+                                ...matchedState,
+                                isoCode: stateOptions.find(
+                                    (option) =>
+                                        option.value === matchedState.value
+                                )?.isoCode,
+                            }
+                            : null;
+
+                        setState(selectedState);
+
+                        // City dropdown: must receive an option object.
+                        if (selectedState?.isoCode && booking.city) {
+                            const availableCities = City.getCitiesOfState(
+                                'IN',
+                                selectedState.isoCode
+                            );
+
+                            const matchedCity = availableCities.find(
+                                (item) =>
+                                    item.name.trim().toLowerCase() ===
+                                    String(booking.city)
+                                        .trim()
+                                        .toLowerCase()
+                            );
+
+                            setCity(
+                                matchedCity
+                                    ? {
+                                        value: matchedCity.name,
+                                        label: matchedCity.name,
+                                    }
+                                    : null
+                            );
+                        } else {
+                            setCity(null);
+                        }
+
+                        // Address and location
+                        setAddress(booking.address || booking.pickup_address || '');
+
+                        setLocationLink(
+                            booking.location_link || ''
                         );
 
                         setPrice(
-                            booking?.price !== null &&
-                                booking?.price !== undefined
+                            booking.price != null
                                 ? String(booking.price)
                                 : ''
                         );
 
-                        // =================================================
-                        // Vehicle Details
-                        // =================================================
+                        // Vehicle make/model.
+                        // Keep temporary values until vehicle options load.
+                        const vehicleData = String(
+                            booking.vehicle_data || ''
+                        )
+                            .split(',')
+                            .map((item) => item.trim());
 
-                        /*
-                         * vehicle_data:
-                         * "BMW, BMW i5, DL 26 SC 0009"
-                         *
-                         * Format:
-                         * [0] Make
-                         * [1] Model
-                         * [2] Registration Number
-                         */
+                        const make =
+                            booking.vehicle_make || vehicleData[0] || '';
 
-                        const vehicleData =
-                            booking?.vehicle_data || '';
-
-                        const vehicleParts =
-                            vehicleData
-                                .split(',')
-                                .map(item => item.trim());
+                        const model =
+                            booking.vehicle_model || vehicleData[1] || '';
 
                         setVehicleMake(
-                            vehicleParts?.[0] || ''
+                            make
+                                ? { value: make, label: make }
+                                : null
                         );
 
                         setVehicleModel(
-                            vehicleParts?.[1] || ''
+                            model
+                                ? { value: model, label: model }
+                                : null
                         );
 
-                        /*
-                         * The API response does not contain:
-                         *
-                         * battery_level
-                         * jump_start_required
-                         *
-                         * So keep these fields empty.
-                         */
-                        setBatteryLevel(null);
+                        // Battery level: do not use `|| null` for numeric zero.
+                        const batteryValue =
+                            booking.battery_level === null ||
+                                booking.battery_level === undefined ||
+                                booking.battery_level === ''
+                                ? null
+                                : Number(booking.battery_level) === 0
+                                    ? '0%'
+                                    : 'more_than_5%';
 
-                        setJumpStartRequired(null);
+                        setBatteryLevel(
+                            batteryValue
+                                ? getDropdownValue(
+                                    batteryLevelOptions,
+                                    batteryValue
+                                )
+                                : null
+                        );
 
-                        // =================================================
-                        // Payment Details
-                        // =================================================
+                        // Jump-start option
+                        const jumpValue = String(
+                            booking.jump_start_required ?? ''
+                        ).trim().toLowerCase();
 
-                        /*
-                         * API response does not contain:
-                         *
-                         * payment_mode
-                         * payment_proof
-                         *
-                         * So keep existing fields empty.
-                         */
+                        const normalizedJumpValue =
+                            ['yes', '1', 'true'].includes(jumpValue) ? 'yes' :
+                                ['no', '0', 'false'].includes(jumpValue) ? 'no' : '';
 
-                        setPaymentMode(null);
+                        setJumpStartRequired(
+                            normalizedJumpValue
+                                ? getDropdownValue(jumpStartOptions, normalizedJumpValue)
+                                : null
+                        );
 
-                        setExistingPaymentProof([]);
-
-                        // =================================================
-                        // Booking Details
-                        // =================================================
-
-                        /*
-                         * API:
-                         *
-                         * order_status: "A"
-                         *
-                         * Your existing dropdown has:
-                         *
-                         * confirmed
-                         * completed
-                         *
-                         * Therefore map API status to your
-                         * existing dropdown values.
-                         *
-                         * CNF = confirmed
-                         * A   = confirmed/assigned
-                         * C   = completed (if your backend uses C)
-                         * COM = completed (if your backend uses COM)
-                         */
-
-                        let mappedBookingStatus = '';
-
-                        const orderStatus =
-                            String(
-                                booking?.order_status || ''
-                            ).toUpperCase();
-
-                        if (
-                            orderStatus === 'CNF' ||
-                            orderStatus === 'A'
-                        ) {
-                            mappedBookingStatus =
-                                'confirmed';
-                        } else if (
-                            orderStatus === 'C' ||
-                            orderStatus === 'COM' ||
-                            orderStatus === 'CMP' ||
-                            orderStatus === 'COMPLETED'
-                        ) {
-                            mappedBookingStatus =
-                                'completed';
-                        }
-
-                        setBookingStatus(
+                        // Payment mode
+                        setPaymentMode(
                             getDropdownValue(
-                                bookingStatusOptions,
-                                mappedBookingStatus
+                                paymentModeOptions,
+                                booking.mode_of_payment
                             )
                         );
 
-                        // =================================================
-                        // Booking Completed By
-                        // =================================================
+                        // Existing payment proof
+                        const proofData =
+                            booking.proof_of_transaction_url ||
+                            booking.proof_of_transaction ||
+                            [];
 
-                        /*
-                         * RSA data:
-                         *
-                         * "AJAY,+91-9312800125"
-                         *
-                         * This gives us the RSA/driver name.
-                         */
-
-                        let completedBy = '';
-
-                        if (booking?.rsa_data) {
-                            completedBy =
-                                String(
-                                    booking.rsa_data
-                                )
-                                    .split(',')[0]
-                                    .trim();
-                        }
-
-                        /*
-                         * If the history contains rsa_name,
-                         * use that as the preferred value.
-                         */
-
-                        const latestHistory =
-                            history.length > 0
-                                ? history[
-                                history.length - 1
-                                ]
-                                : null;
-
-                        if (
-                            latestHistory?.rsa_name
-                        ) {
-                            completedBy =
-                                latestHistory.rsa_name;
-                        }
-
-                        setBookingCompletedBy(
-                            completedBy || ''
+                        setExistingPaymentProof(
+                            normalizePaymentProof(proofData)
                         );
 
-                        // =================================================
-                        // Clear Errors
-                        // =================================================
+                        // Existing service terms and conditions
+                        const serviceTnCData =
+                            booking.service_terms_condition_url ||
+                            booking.service_terms_condition ||
+                            [];
 
+                        setexistingServiceTnC(
+                            normalizeServiceTnC(serviceTnCData)
+                        );
+
+                        // Booking status
+                        setBookingStatus(
+                            getBookingStatusOption(booking)
+                        );
+
+                        // Booking completed by
+                        const latestHistory =
+                            history.length > 0
+                                ? history[history.length - 1]
+                                : null;
+
+                        setBookingCompletedBy(
+                            booking.booking_completed_by ||
+                            booking.driver_name ||
+                            latestHistory?.driver_name ||
+                            ''
+                        );
+
+                        const hasNCInHistory = history.some(
+                            (item) => String(item.order_status).trim().toUpperCase() === 'NC'
+                        );
+
+                        setStatus(hasNCInHistory ? '1' : '0');
+                        const savedVan = booking?.pod_name || '';
+
+                        setBookingVan(String(savedVan));
                         setErrors({});
                     } else {
                         toast.error(
@@ -608,6 +1209,275 @@ const EditOfflineleads = () => {
     };
 
     // =========================================================
+    // File Upload
+    // =========================================================
+
+    const handleGalleryChange2 = event => {
+        const selectedFiles = Array.from(
+            event.target.files || []
+        );
+
+        if (selectedFiles.length === 0) {
+            return;
+        }
+
+        const validFiles = selectedFiles.filter(file =>
+            [
+                'image/jpeg',
+                'image/png',
+                'image/jpg'
+            ].includes(file.type)
+        );
+
+        if (
+            validFiles.length !==
+            selectedFiles.length
+        ) {
+            toast.error(
+                'Invalid file. Only .jpg, .jpeg, .png allowed.'
+            );
+
+            event.target.value = '';
+            return;
+        }
+
+        // =====================================================
+        // Add Files
+        // =====================================================
+
+        setServiceTnC(prevFiles => [
+            ...prevFiles,
+            ...validFiles
+        ]);
+
+        // =====================================================
+        // Create Preview URLs
+        // =====================================================
+
+        const newPreviewUrls =
+            validFiles.map(file =>
+                URL.createObjectURL(file)
+            );
+
+        setServiceTnCPreviews(
+            prevPreviews => [
+                ...prevPreviews,
+                ...newPreviewUrls
+            ]
+        );
+
+        // Allows selecting same file again
+        event.target.value = '';
+
+        // Clear validation error
+        setErrors(prevErrors => ({
+            ...prevErrors,
+            serviceTnC: ''
+        }));
+    };
+
+    // =========================================================
+    // Remove New Service Terms and Conditions
+    // =========================================================
+
+    const handleRemoveGalleryImage2 = index => {
+        setServiceTnC(prevFiles =>
+            prevFiles.filter(
+                (_, i) => i !== index
+            )
+        );
+
+        setServiceTnCPreviews(prevPreviews => {
+            const previewToRemove =
+                prevPreviews[index];
+
+            if (previewToRemove) {
+                URL.revokeObjectURL(
+                    previewToRemove
+                );
+            }
+
+            return prevPreviews.filter(
+                (_, i) => i !== index
+            );
+        });
+    };
+
+
+    const applyRiderDetails = (rider) => {
+        if (!rider) return;
+
+        if (rider.customer_name) {
+            setCustomerName(rider.customer_name);
+        }
+
+        if (rider.mobile_no) {
+            const digits = String(rider.mobile_no).replace(/\D/g, '');
+
+            // Remove the country calling code if the API returns it
+            // as part of the mobile number.
+            const callingCode = String(rider.country_code || countryCode)
+                .replace(/\D/g, '');
+
+            const localNumber =
+                digits.length > 10 && digits.startsWith(callingCode)
+                    ? digits.slice(callingCode.length)
+                    : digits;
+
+            setPhoneNumber(localNumber.slice(-10));
+        }
+
+        if (rider.email_id) {
+            setEmailId(rider.email_id);
+        }
+
+        if (rider.country_code) {
+            const matchedCode = countryCodeOptions.find(
+                (option) => option.value === rider.country_code
+            );
+
+            if (matchedCode) {
+                setCountryCode(matchedCode.value);
+            }
+        }
+
+        // Your current state dropdown contains Indian states only.
+        // Autofill only when the returned emirates value matches
+        // an existing dropdown option.
+        if (rider.emirates) {
+            const matchedState = stateOptions.find(
+                (option) =>
+                    option.label.toLowerCase() ===
+                    String(rider.emirates).trim().toLowerCase()
+            );
+
+            if (matchedState) {
+                setState(matchedState);
+                setCity(null);
+            }
+        }
+
+        setErrors((prev) => ({
+            ...prev,
+            customerName: '',
+            phoneNumber: '',
+            emailId: '',
+            state: '',
+            city: '',
+        }));
+    };
+
+    useEffect(() => {
+        let timer;
+
+        const lookupValue =
+            lookupTrigger === 'mobile'
+                ? phoneNumber.trim()
+                : emailId.trim();
+
+        if (!lookupTrigger || !lookupValue) {
+            return;
+        }
+
+        // Mobile lookup requires exactly 10 digits.
+        if (
+            lookupTrigger === 'mobile' &&
+            !/^\d{10}$/.test(lookupValue)
+        ) {
+            setRiderLookupMessage('');
+            return;
+        }
+
+        // Email lookup requires a complete, valid email address.
+        if (
+            lookupTrigger === 'email' &&
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lookupValue)
+        ) {
+            setRiderLookupMessage('');
+            return;
+        }
+
+        const lookupKey = `${lookupTrigger}:${lookupValue.toLowerCase()}`;
+
+        if (lastLookupRef.current === lookupKey) {
+            return;
+        }
+
+        timer = setTimeout(() => {
+            lastLookupRef.current = lookupKey;
+
+            const requestId = ++lookupRequestRef.current;
+
+            setRiderLookupLoading(true);
+            setRiderLookupMessage('Checking existing rider...');
+
+            const payload = {
+                userId: userDetails?.user_id,
+                email: userDetails?.email,
+                country_code: countryCode,
+            };
+
+            if (lookupTrigger === 'mobile') {
+                payload.mobile_no = lookupValue;
+            } else {
+                payload.email_id = lookupValue;
+            }
+
+            postRequestWithToken(
+                'ev-road-assistance-offline-rider-lookup',
+                payload,
+                (response) => {
+                    // Ignore an older response if a newer lookup started.
+                    if (requestId !== lookupRequestRef.current) {
+                        return;
+                    }
+
+                    setRiderLookupLoading(false);
+
+                    if (
+                        response?.code === 200 &&
+                        response?.found === 1 &&
+                        response?.data
+                    ) {
+                        applyRiderDetails(response.data);
+
+                        setRiderLookupMessage(
+                            'Existing rider found. Details autofilled.'
+                        );
+                    } else if (
+                        response?.code === 200 &&
+                        response?.found === 0
+                    ) {
+                        setRiderLookupMessage(
+                            'No existing rider found. Enter new rider details.'
+                        );
+                    } else {
+                        // Allow retrying if the API returns an error.
+                        lastLookupRef.current = '';
+
+                        setRiderLookupMessage(
+                            response?.message?.[0] ||
+                            response?.message ||
+                            'Unable to look up rider details.'
+                        );
+                    }
+                }
+            );
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [
+        lookupTrigger,
+        phoneNumber,
+        emailId,
+        countryCode,
+        countryCodeOptions,
+        stateOptions,
+        userDetails?.user_id,
+        userDetails?.email,
+    ]);
+
+    // =========================================================
     // Remove Existing Payment Proof
     // =========================================================
 
@@ -620,150 +1490,235 @@ const EditOfflineleads = () => {
     };
 
     // =========================================================
-    // Validation
+    // Remove Existing Service Terms and Conditions
     // =========================================================
+
+    const handleRemoveExistingTnC = index => {
+        setexistingServiceTnC(prevFiles =>
+            prevFiles.filter(
+                (_, i) => i !== index
+            )
+        );
+    };
+
+    // =========================================================
+    // Validation - follow the reference flow:
+    // incomplete/confirmed bookings only require contact information;
+    // completed bookings require the full booking and service details.
+    // Cancelled-booking handling is intentionally excluded.
+    // =========================================================
+
+    const isValidEmail = (value) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+
+    const isValidLocationUrl = (value) => {
+        if (!String(value || '').trim()) return true;
+        try {
+            const parsed = new URL(value.trim());
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+            return false;
+        }
+    };
 
     const validateForm = () => {
         const newErrors = {};
 
-        // =====================================================
-        // Customer Details
-        // =====================================================
+        const isCompletingNow = bookingStatus?.value === 'PU';
+
+        const isIncompleteBooking =
+            isBookingNotCompleted && !isCompletingNow;
+
+        const isCompletedBooking =
+            !isBookingNotCompleted || isCompletingNow;
+
+        // =========================================
+        // LEAD DETAILS VALIDATION
+        // =========================================
+
+        if (
+            leadStatus?.value === 'NC' &&
+            !reasonForNonConversion?.value
+        ) {
+            newErrors.reasonForNonConversion =
+                'Reason for Non-Conversion is required.';
+        }
+
+        // =========================================
+        // INCOMPLETE BOOKING VALIDATION
+        // =========================================
+
+        if (isIncompleteBooking) {
+
+            const hasPhone = Boolean(phoneNumber.trim());
+            const hasEmail = Boolean(emailId.trim());
+
+            if (!hasPhone && !hasEmail) {
+                newErrors.phoneNumber =
+                    'Please enter Phone Number or Email ID.';
+
+                newErrors.emailId =
+                    'Please enter Phone Number or Email ID.';
+            }
+
+            if (hasPhone && !/^\d{10}$/.test(phoneNumber.trim())) {
+                newErrors.phoneNumber =
+                    'Please enter a valid 10 digit phone number.';
+            }
+
+            if (hasEmail && !isValidEmail(emailId)) {
+                newErrors.emailId =
+                    'Please enter a valid email ID.';
+            }
+
+            if (
+                locationLink.trim() &&
+                !isValidLocationUrl(locationLink)
+            ) {
+                newErrors.locationLink = 'Please enter a valid URL.';
+            }
+
+            setErrors(newErrors);
+
+            return Object.keys(newErrors).length === 0;
+        }
+
+        // =========================================
+        // FULL BOOKING VALIDATION
+        // =========================================
+
+        if (!bookingStatus?.value) {
+            newErrors.bookingStatus = 'Booking Status is required.';
+        }
 
         if (!customerName.trim()) {
-            newErrors.customerName =
-                'Customer Name is required.';
+            newErrors.customerName = 'Customer Name is required.';
         }
 
         if (!phoneNumber.trim()) {
-            newErrors.phoneNumber =
-                'Phone Number is required.';
-        } else if (
-            !/^[0-9]{10}$/.test(phoneNumber)
-        ) {
+            newErrors.phoneNumber = 'Phone Number is required.';
+        } else if (!/^\d{10}$/.test(phoneNumber.trim())) {
             newErrors.phoneNumber =
                 'Please enter a valid 10 digit phone number.';
         }
 
         if (!emailId.trim()) {
-            newErrors.emailId =
-                'Email ID is required.';
-        } else if (
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-                emailId
-            )
-        ) {
-            newErrors.emailId =
-                'Please enter a valid email ID.';
+            // newErrors.emailId = 'Email ID is required.';
+        } else if (!isValidEmail(emailId)) {
+            newErrors.emailId = 'Please enter a valid email ID.';
+        }
+
+        if (!state?.value) {
+            newErrors.state = 'State is required.';
+        }
+
+        if (!city?.value) {
+            newErrors.city = 'City is required.';
         }
 
         if (!locationLink.trim()) {
-            newErrors.locationLink =
-                'Location Link is required.';
+            newErrors.locationLink = 'Location Link is required.';
+        } else if (!isValidLocationUrl(locationLink)) {
+            newErrors.locationLink = 'Please enter a valid URL.';
         }
 
         if (!address.trim()) {
-            newErrors.address =
-                'Address is required.';
+            newErrors.address = 'Address is required.';
         }
 
         if (!price.trim()) {
-            newErrors.price =
-                'Price including GST is required.';
+            newErrors.price = 'Price including GST is required.';
+        } else if (
+            !Number.isFinite(Number(price)) ||
+            Number(price) < 0
+        ) {
+            newErrors.price = 'Please enter a valid price.';
         }
 
-        // =====================================================
-        // Vehicle Details
-        // =====================================================
-
-        if (!vehicleMake.trim()) {
-            newErrors.vehicleMake =
-                'Vehicle Make is required.';
+        if (!vehicleMake?.value) {
+            newErrors.vehicleMake = 'Vehicle Make is required.';
         }
 
-        if (!vehicleModel.trim()) {
-            newErrors.vehicleModel =
-                'Vehicle Model is required.';
+        if (!vehicleModel?.value) {
+            newErrors.vehicleModel = 'Vehicle Model is required.';
         }
 
-        if (!batteryLevel) {
-            newErrors.batteryLevel =
-                'Battery Level is required.';
+        if (!batteryLevel?.value) {
+            newErrors.batteryLevel = 'Battery Level is required.';
         }
 
-        if (!jumpStartRequired) {
+        if (!jumpStartRequired?.value) {
             newErrors.jumpStartRequired =
                 'Jump Start Required is required.';
         }
 
-        // =====================================================
-        // Payment Details
-        // =====================================================
+        // =========================================
+        // PAYMENT VALIDATION
+        // =========================================
 
-        if (!paymentMode) {
-            newErrors.paymentMode =
-                'Mode of Payment is required.';
+        if (!paymentMode?.value) {
+            newErrors.paymentMode = 'Mode of Payment is required.';
         }
 
-        if (
-            paymentProof.length === 0 &&
-            existingPaymentProof.length === 0
-        ) {
-            newErrors.paymentProof =
-                'Payment Proof is required.';
-        }
-
-        // =====================================================
-        // Booking Details
-        // =====================================================
-
-        if (!bookingStatus) {
-            newErrors.bookingStatus =
-                'Booking Status is required.';
-        }
-
-        if (
-            bookingStatus?.value === 'completed' &&
-            !bookingCompletedBy.trim()
-        ) {
+        if (!String(bookingCompletedBy || '').trim()) {
             newErrors.bookingCompletedBy =
                 'Booking Completed By is required.';
         }
 
+        // Van validation for completed bookings
+        if (isCompletingNow && !bookingVan) {
+            newErrors.bookingVan = 'Please select a Van.';
+        }
+
+        if (
+            String(paymentMode?.value || '').toLowerCase() === 'online' &&
+            paymentProof.length === 0 &&
+            existingPaymentProof.length === 0
+        ) {
+            newErrors.paymentProof =
+                'Payment Proof is required for Online payment.';
+        }
+
+        // =========================================
+        // COMPLETION VALIDATION
+        // =========================================
+
+        if (isCompletingNow && !bookingCompletedDate) {
+            newErrors.bookingCompletedDate =
+                'Booking Completed Date is required.';
+        }
+
+        if (
+            serviceTnC.length === 0 &&
+            existingServiceTnC.length === 0
+        ) {
+            newErrors.serviceTnC =
+                'Service T&C is required.';
+        }
+
         setErrors(newErrors);
 
-        return (
-            Object.keys(newErrors).length === 0
-        );
+        return Object.keys(newErrors).length === 0;
     };
 
     // =========================================================
     // Submit / Update
     // =========================================================
 
-    const handleSubmit = e => {
+    const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (loading) {
+        if (loading) return;
+
+        if (!validateForm()) {
+            toast.error('Some fields are missing or invalid.');
             return;
         }
 
-        const isValid = validateForm();
+        const currentUserDetails = getUserDetails();
 
-        if (!isValid) {
-            toast.error(
-                'Some fields are missing.'
-            );
-            return;
-        }
-
-        const userDetails = getUserDetails();
-
-        if (!userDetails) {
-            toast.error(
-                'User session expired. Please login again.'
-            );
-
+        if (!currentUserDetails?.access_token) {
+            toast.error('User session expired. Please login again.');
             navigate('/login');
             return;
         }
@@ -772,188 +1727,174 @@ const EditOfflineleads = () => {
 
         const formData = new FormData();
 
-        // =====================================================
-        // Common
-        // =====================================================
+        const appendIfSet = (key, value) => {
+            if (value !== undefined && value !== null && value !== '') {
+                formData.append(key, value);
+            }
+        };
 
-        formData.append(
-            'userId',
-            userDetails?.user_id || ''
+        const currentBookingStatus = bookingStatus?.value;
+        const isCompletingNow = currentBookingStatus === 'PU';
+        const isCompletedBooking = !isBookingNotCompleted || isCompletingNow;
+
+        // Common fields
+        appendIfSet('userId', currentUserDetails.user_id);
+        appendIfSet('email', currentUserDetails.email);
+        appendIfSet('request_id', id);
+        appendIfSet('id', id);
+
+        // Lead details
+        appendIfSet('lead_status', leadStatus?.value);
+        appendIfSet('status', status);
+
+        // Booking completion status - append only once
+        appendIfSet(
+            'is_booking_completed',
+            isCompletedBooking ? 'Yes' : 'No'
         );
 
-        formData.append(
-            'email',
-            userDetails?.email || ''
-        );
+        // Common customer and vehicle details
+        const appendCustomerAndVehicleDetails = () => {
+            appendIfSet('customer_name', customerName.trim());
+            appendIfSet('mobile_no', phoneNumber.trim());
+            appendIfSet('email_id', emailId.trim());
+            appendIfSet('country_code', countryCode || '+91');
 
-        formData.append(
-            'id',
-            id || ''
-        );
+            appendIfSet('state', state?.value);
+            appendIfSet('city', city?.value);
 
-        // =====================================================
-        // Customer Details
-        // =====================================================
+            appendIfSet('location_link', locationLink.trim());
+            appendIfSet('address', address.trim());
+            appendIfSet('price', price.trim());
 
-        formData.append(
-            'customer_name',
-            customerName.trim()
-        );
+            appendIfSet('vehicle_make', vehicleMake?.value);
+            appendIfSet('vehicle_model', vehicleModel?.value);
 
-        formData.append(
-            'phone_number',
-            phoneNumber.trim()
-        );
+            // Preserve 0 as a valid battery-level value
+            if (
+                batteryLevel?.value !== undefined &&
+                batteryLevel?.value !== null &&
+                batteryLevel?.value !== ''
+            ) {
+                appendIfSet(
+                    'battery_level',
+                    batteryLevel.value === '0%' ? '0' : '1'
+                );
+            }
 
-        formData.append(
-            'email_id',
-            emailId.trim()
-        );
+            if (jumpStartRequired?.value !== undefined &&
+                jumpStartRequired?.value !== null &&
+                jumpStartRequired?.value !== '') {
+                appendIfSet(
+                    'jump_start_required',
+                    jumpStartRequired.value === 'yes' ? '1' : '0'
+                );
+            }
+        };
 
-        formData.append(
-            'location_link',
-            locationLink.trim()
-        );
+        // Append booking-related details
+        const appendBookingDetails = () => {
+            appendIfSet('booking_status', currentBookingStatus);
 
-        formData.append(
-            'address',
-            address.trim()
-        );
+            if (currentBookingStatus === 'C') {
+                appendIfSet('cancellation_remarks', cancellationRemarks);
+            } else {
+                appendIfSet('mode_of_payment', paymentMode?.value);
 
-        formData.append(
-            'price',
-            price.trim()
-        );
+                if (paymentMode?.value) {
+                    appendIfSet('payment_status', 'Paid');
+                }
 
-        // =====================================================
-        // Vehicle Details
-        // =====================================================
-
-        formData.append(
-            'vehicle_make',
-            vehicleMake.trim()
-        );
-
-        formData.append(
-            'vehicle_model',
-            vehicleModel.trim()
-        );
-
-        formData.append(
-            'battery_level',
-            batteryLevel?.value || ''
-        );
-
-        formData.append(
-            'jump_start_required',
-            jumpStartRequired?.value || ''
-        );
-
-        // =====================================================
-        // Payment Details
-        // =====================================================
-
-        formData.append(
-            'payment_mode',
-            paymentMode?.value || ''
-        );
-
-        // =====================================================
-        // New Payment Proof Files
-        // =====================================================
-
-        paymentProof.forEach(file => {
-            formData.append(
-                'payment_proof[]',
-                file
-            );
-        });
-
-        // =====================================================
-        // Existing Payment Proof
-        // =====================================================
-
-        /*
-         * This contains only the existing files that
-         * the user has NOT removed.
-         */
-
-        formData.append(
-            'existing_payment_proof',
-            JSON.stringify(
-                existingPaymentProof
-            )
-        );
-
-        // =====================================================
-        // Booking Details
-        // =====================================================
-
-        formData.append(
-            'booking_status',
-            bookingStatus?.value || ''
-        );
-
-        formData.append(
-            'booking_completed_by',
-            bookingCompletedBy.trim()
-        );
-
-        // =====================================================
-        // Debug FormData
-        // =====================================================
-
-        console.log(
-            'Updating offline lead ID:',
-            id
-        );
-
-        for (const [
-            key,
-            value
-        ] of formData.entries()) {
-            console.log(
-                key,
-                value
-            );
-        }
-
-        // =====================================================
-        // Update API
-        // =====================================================
-
-        postRequestWithToken(
-            `update-ev-road-assistance-offline-lead/${id}`,
-            formData,
-            response => {
-                console.log(
-                    'Update offline booking response:',
-                    response
+                appendIfSet(
+                    'booking_completed_by',
+                    String(bookingCompletedBy || '').trim()
                 );
 
-                if (
-                    response?.code === 200 ||
-                    response?.status === 1
-                ) {
+                appendIfSet(
+                    'driver_name',
+                    String(bookingCompletedBy || '').trim()
+                );
+
+                const selectedDriver = driverOptions.find(
+                    (driver) =>
+                        driver.value === String(bookingCompletedBy || '').trim()
+                );
+
+                appendIfSet('rsa_id', selectedDriver?.rsa_id);
+
+                // Selected Van
+                if (currentBookingStatus === 'PU') {
+                    console.log(bookingVan)
+                    appendIfSet('podId', bookingVan);
+                }
+
+                appendIfSet(
+                    'booking_date',
+                    bookingDate
+                );
+                if (currentBookingStatus === 'PU' && bookingCompletedDate) {
+                    appendIfSet(
+                        'booking_completed_date',
+                        bookingCompletedDate
+                    );
+                }
+
+                // Append newly selected payment proof files only
+                if (Array.isArray(paymentProof)) {
+                    paymentProof.forEach((file) => {
+                        if (typeof File !== 'undefined' && file instanceof File) {
+                            appendIfSet('proof_of_transaction', file);
+                        }
+                    });
+                }
+
+                // Append service T&C files for completed bookings
+                if (isCompletedBooking && Array.isArray(serviceTnC)) {
+                    serviceTnC.forEach((file) => {
+                        if (typeof File !== 'undefined' && file instanceof File) {
+                            appendIfSet('service_terms_condition', file);
+                        }
+                    });
+                }
+            }
+        };
+
+        if (!isBookingNotCompleted) {
+            // Completed booking: send all customer and vehicle details
+            appendCustomerAndVehicleDetails();
+            appendBookingDetails();
+        } else {
+            // Incomplete booking: send available customer and vehicle details
+            appendCustomerAndVehicleDetails();
+            appendBookingDetails();
+        }
+
+        console.log(
+            'Edit Offline RSA Booking Payload:',
+            Object.fromEntries(formData.entries())
+        );
+
+        postRequestWithTokenAndFile(
+            'ev-road-assistance-edit-offline-booking',
+            formData,
+            (response) => {
+                if (response?.code === 200 || response?.status === 1) {
                     toast.success(
                         getResponseMessage(
                             response,
-                            'Booking updated successfully.'
+                            'Offline RSA booking updated successfully.'
                         )
                     );
 
                     setTimeout(() => {
                         setLoading(false);
-
-                        navigate(
-                            '/electric/ev-road-assistance/rsa-offline-leads'
-                        );
+                        navigate('/electric/ev-road-assistance/rsa-offline-leads');
                     }, 1000);
                 } else {
                     toast.error(
                         getResponseMessage(
                             response,
-                            'Something went wrong while updating booking.'
+                            'Something went wrong while updating the booking.'
                         )
                     );
 
@@ -971,23 +1912,14 @@ const EditOfflineleads = () => {
         const userDetails =
             getUserDetails();
 
-        if (
-            !userDetails ||
-            !userDetails.access_token
-        ) {
+        if (!userDetails || !userDetails.access_token) {
             navigate('/login');
             return;
         }
 
         if (!id) {
-            toast.error(
-                'Booking ID is missing.'
-            );
-
-            navigate(
-                '/electric/ev-road-assistance/rsa-offline-leads'
-            );
-
+            toast.error('Booking ID is missing.');
+            navigate('/electric/ev-road-assistance/rsa-offline-leads');
             return;
         }
 
@@ -1005,6 +1937,17 @@ const EditOfflineleads = () => {
             });
         };
     }, [paymentProofPreviews]);
+    // =========================================================
+    // Cleanup Preview URLs
+    // =========================================================
+
+    useEffect(() => {
+        return () => {
+            serviceTnCPreviews.forEach(url => {
+                URL.revokeObjectURL(url);
+            });
+        };
+    }, [serviceTnCPreviews]);
 
     // =========================================================
     // Cancel
@@ -1015,9 +1958,7 @@ const EditOfflineleads = () => {
             return;
         }
 
-        navigate(
-            '/electric/ev-road-assistance/rsa-offline-leads'
-        );
+        navigate('/electric/ev-road-assistance/rsa-offline-leads');
     };
 
     // =========================================================
@@ -1026,34 +1967,13 @@ const EditOfflineleads = () => {
 
     if (fetchingData) {
         return (
-            <div
-                className={
-                    styles.addStationContainer
-                }
-            >
+            <div className={styles.addStationContainer}>
                 <ToastContainer />
 
-                <div
-                    className={
-                        styles.addHeading
-                    }
-                >
-                    Edit EV Road Assistance Offline
-                    Booking
-                </div>
+                <div className={styles.addHeading}> Edit EV Road Assistance Offline Booking</div>
 
-                <div
-                    style={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        minHeight: '300px'
-                    }}
-                >
-                    <div
-                        className="spinner-border"
-                        role="status"
-                    >
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
+                    <div className="spinner-border" role="status">
                         <span className="visually-hidden">
                             Loading...
                         </span>
@@ -1068,27 +1988,15 @@ const EditOfflineleads = () => {
     // =========================================================
 
     return (
-        <div
-            className={
-                styles.addStationContainer
-            }
+        <div className={styles.addStationContainer}
         >
             <ToastContainer />
 
-            <div
-                className={
-                    styles.addHeading
-                }
-            >
-                Edit EV Road Assistance Offline
-                Booking
+            <div className={styles.addHeading}>
+                Edit EV Road Assistance Offline Booking
             </div>
 
-            <div
-                className={
-                    styles.addStationFormSection
-                }
-            >
+            <div className={styles.addStationFormSection}>
                 <form
                     className={
                         styles.formSection
@@ -1096,11 +2004,124 @@ const EditOfflineleads = () => {
                     onSubmit={handleSubmit}
                 >
 
+                    {status == '1' && (
+                        <>
+                            <div className="row">
+                                <div className="col-xl-11 col-lg-12">
+                                    <label className={styles.featureLabel}>
+                                        Lead Details
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div className="row">
+
+                                <div className="col-lg-6">
+                                    <label className={styles.labelText}>
+                                        Lead Status
+                                    </label>
+
+                                    <div className="row">
+                                        <div className="col-xl-10 col-lg-12">
+                                            <CustomDropdown
+                                                options={leadStatusOptions}
+                                                value={leadStatus}
+                                                onChange={(selectedOption) => {
+                                                    setLeadStatus(selectedOption);
+                                                    setStatus(getStatusFromLeadStatus(selectedOption));
+
+                                                    if (selectedOption?.value !== 'NC') {
+                                                        setReasonForNonConversion(null);
+                                                        setLeadRemarks('');
+                                                    }
+                                                }}
+                                                placeholder="Select Lead Status"
+                                            />
+
+                                            {errors.leadStatus && (
+                                                <p className={styles.error}>
+                                                    {errors.leadStatus}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {leadStatus?.value === 'NC' && (
+                                    <>
+                                        <div className="col-lg-6">
+                                            <label className={styles.labelText}>
+                                                Reason for Non-Conversion
+                                            </label>
+
+                                            <div className="row">
+                                                <div className="col-xl-10 col-lg-12">
+                                                    <CustomDropdown
+                                                        options={reasonForNonConversionOptions}
+                                                        value={reasonForNonConversion}
+                                                        onChange={(option) => {
+                                                            setReasonForNonConversion(option || null);
+
+                                                            setErrors(prev => ({
+                                                                ...prev,
+                                                                reasonForNonConversion: '',
+                                                            }));
+                                                        }}
+                                                        labelledBy="Select Reason for Non-Conversion"
+                                                        closeOnChangedValue={true}
+                                                        closeOnSelect={true}
+                                                    />
+
+                                                    {errors.reasonForNonConversion && (
+                                                        <p className={styles.error}>
+                                                            {errors.reasonForNonConversion}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {reasonForNonConversion?.value == 'other' && <div className="col-lg-6">
+                                            <label className={styles.labelText}>
+                                                Remarks / Notes
+                                            </label>
+
+                                            <div className="row">
+                                                <div className="col-xl-10 col-lg-12">
+                                                    <textarea
+                                                        rows={3}
+                                                        placeholder="Enter additional details about the lead"
+                                                        className={styles.inputField}
+                                                        value={leadRemarks}
+                                                        onChange={(e) => {
+                                                            setLeadRemarks(e.target.value);
+
+                                                            setErrors(prev => ({
+                                                                ...prev,
+                                                                leadRemarks: '',
+                                                            }));
+                                                        }}
+                                                    />
+
+                                                    {errors.leadRemarks && (
+                                                        <p className={styles.error}>
+                                                            {errors.leadRemarks}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>}
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
+
                     {/* =================================================
                         CUSTOMER DETAILS
                     ================================================= */}
 
-                    
+
 
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
@@ -1130,9 +2151,7 @@ const EditOfflineleads = () => {
                                         type="text"
                                         autoComplete="off"
                                         placeholder="Customer Name"
-                                        className={
-                                            styles.inputField
-                                        }
+                                        className={styles.inputField}
                                         value={
                                             customerName
                                         }
@@ -1172,42 +2191,90 @@ const EditOfflineleads = () => {
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
+                                    <div className={styles.contactNumberRow}>
 
-                                    <input
-                                        type="text"
-                                        autoComplete="off"
-                                        placeholder="Phone Number"
-                                        className={
-                                            styles.inputField
-                                        }
-                                        value={
-                                            phoneNumber
-                                        }
-                                        maxLength={10}
-                                        onChange={e => {
-                                            const value =
-                                                e.target.value.replace(
-                                                    /\D/g,
-                                                    ''
-                                                );
-
-                                            setPhoneNumber(
-                                                value
-                                            );
-                                        }}
-                                    />
-
-                                    {errors.phoneNumber && (
-                                        <p
-                                            className={
-                                                styles.error
+                                        {/* Country Code - 40% */}
+                                        <div className={styles.countryCodeWrapper}>
+                                            {!(isBookingNotCompleted && bookingStatus?.value !== 'PU') ?
+                                                <CustomDropdown
+                                                    options={countryCodeOptions}
+                                                    value={selectedCountryCode}
+                                                    onChange={handleCountryCodeChange}
+                                                    placeholder="+91"
+                                                />
+                                                :
+                                                <CustomDropdownDisabled
+                                                    options={countryCodeOptions}
+                                                    value={selectedCountryCode}
+                                                    onChange={handleCountryCodeChange}
+                                                    placeholder="+91"
+                                                    isDisabled={true}
+                                                />
                                             }
-                                        >
-                                            {
-                                                errors.phoneNumber
-                                            }
-                                        </p>
-                                    )}
+
+                                            {errors.countryCode && (
+                                                <p
+                                                    className={styles.error}
+                                                    style={{ color: 'red' }}
+                                                >
+                                                    {errors.countryCode}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Contact Number - 60% */}
+                                        <div className={styles.contactNumberWrapper}>
+                                            <input
+                                                type="text"
+                                                autoComplete="off"
+                                                placeholder="Phone Number"
+                                                className={
+                                                    styles.inputField
+                                                }
+                                                disabled={(isBookingNotCompleted && bookingStatus?.value !== 'PU')}
+                                                value={
+                                                    phoneNumber
+                                                }
+                                                maxLength={10}
+                                                // onChange={e => {
+                                                //     const value =
+                                                //         e.target.value.replace(
+                                                //             /\D/g,
+                                                //             ''
+                                                //         );
+
+                                                //     setPhoneNumber(
+                                                //         value
+                                                //     );
+                                                // }}
+                                                onChange={(e) => {
+                                                    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+
+                                                    setPhoneNumber(value);
+                                                    setLookupTrigger('mobile');
+
+                                                    setErrors((prev) => ({
+                                                        ...prev,
+                                                        phoneNumber: '',
+                                                    }));
+                                                }}
+                                            />
+
+                                            {errors.phoneNumber && (
+                                                <p
+                                                    className={
+                                                        styles.error
+                                                    }
+                                                >
+                                                    {
+                                                        errors.phoneNumber
+                                                    }
+                                                </p>
+                                            )}
+                                        </div>
+
+                                    </div>
+
 
                                 </div>
                             </div>
@@ -1241,11 +2308,21 @@ const EditOfflineleads = () => {
                                         value={
                                             emailId
                                         }
-                                        onChange={e =>
-                                            setEmailId(
-                                                e.target.value
-                                            )
-                                        }
+                                        disabled={(isBookingNotCompleted && bookingStatus?.value !== 'PU')}
+                                        // onChange={e =>
+                                        //     setEmailId(
+                                        //         e.target.value
+                                        //     )
+                                        // }
+                                        onChange={(e) => {
+                                            setEmailId(e.target.value);
+                                            setLookupTrigger('email');
+
+                                            setErrors((prev) => ({
+                                                ...prev,
+                                                emailId: '',
+                                            }));
+                                        }}
                                     />
 
                                     {errors.emailId && (
@@ -1265,6 +2342,94 @@ const EditOfflineleads = () => {
                         </div>
 
                         {/* Location */}
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>
+                                State
+                            </label>
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <CustomDropdown
+                                        options={stateOptions}
+                                        value={state}
+                                        onChange={handleStateChange}
+                                        placeholder="Select State"
+                                        labelledBy="Select State"
+                                        closeOnChangedValue={true}
+                                        closeOnSelect={true}
+                                    />
+                                    {errors.state && (
+                                        <p className={styles.error}>
+                                            {errors.state}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="row">
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>
+                                City
+                            </label>
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <CustomDropdown
+                                        options={cityOptions}
+                                        value={city}
+                                        onChange={handleCityChange}
+                                        placeholder={
+                                            !state
+                                                ? 'Select State First'
+                                                : cityOptions.length === 0
+                                                    ? 'No Cities Available'
+                                                    : 'Select City'
+                                        }
+                                        labelledBy="Select City"
+                                        closeOnChangedValue={true}
+                                        closeOnSelect={true}
+                                    />
+                                    {errors.city && (
+                                        <p className={styles.error}>
+                                            {errors.city}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+
+                        {/* Booking Date */}
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>
+                                Booking Date
+                            </label>
+
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <input
+                                        type="date"
+                                        className={styles.inputField}
+                                        value={bookingDate}
+                                        max={new Date().toLocaleDateString('en-CA')}
+                                        onChange={(e) => {
+                                            setBookingDate(e.target.value);
+
+                                            setErrors((prev) => ({
+                                                ...prev,
+                                                bookingDate: '',
+                                            }));
+                                        }}
+                                    />
+
+                                    {errors.bookingDate && (
+                                        <p className={styles.error}>
+                                            {errors.bookingDate}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
 
                         <div className="col-lg-6">
                             <label
@@ -1310,10 +2475,6 @@ const EditOfflineleads = () => {
                                 </div>
                             </div>
                         </div>
-
-                    </div>
-
-                    <div className="row">
 
                         {/* Address */}
 
@@ -1423,7 +2584,7 @@ const EditOfflineleads = () => {
                         VEHICLE DETAILS
                     ================================================= */}
 
-                    
+
 
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
@@ -1449,21 +2610,18 @@ const EditOfflineleads = () => {
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
 
-                                    <input
-                                        type="text"
-                                        autoComplete="off"
-                                        placeholder="Vehicle Make"
-                                        className={
-                                            styles.inputField
+                                    <CustomDropdown
+                                        options={vehicleMakeOptions}
+                                        value={vehicleMake}
+                                        onChange={handleVehicleMakeChange}
+                                        labelledBy="Select Vehicle Make"
+                                        placeholder={
+                                            vehicleListLoading
+                                                ? 'Loading vehicle makes...'
+                                                : 'Select Vehicle Make'
                                         }
-                                        value={
-                                            vehicleMake
-                                        }
-                                        onChange={e =>
-                                            setVehicleMake(
-                                                e.target.value
-                                            )
-                                        }
+                                        closeOnChangedValue={true}
+                                        closeOnSelect={true}
                                     />
 
                                     {errors.vehicleMake && (
@@ -1496,21 +2654,20 @@ const EditOfflineleads = () => {
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
 
-                                    <input
-                                        type="text"
-                                        autoComplete="off"
-                                        placeholder="Vehicle Model"
-                                        className={
-                                            styles.inputField
+                                    <CustomDropdown
+                                        options={vehicleModelOptions}
+                                        value={vehicleModel}
+                                        onChange={handleVehicleModelChange}
+                                        labelledBy="Select Vehicle Model"
+                                        placeholder={
+                                            !vehicleMake
+                                                ? 'Select Vehicle Make First'
+                                                : vehicleModelOptions.length === 0
+                                                    ? 'No Models Available'
+                                                    : 'Select Vehicle Model'
                                         }
-                                        value={
-                                            vehicleModel
-                                        }
-                                        onChange={e =>
-                                            setVehicleModel(
-                                                e.target.value
-                                            )
-                                        }
+                                        closeOnChangedValue={true}
+                                        closeOnSelect={true}
                                     />
 
                                     {errors.vehicleModel && (
@@ -1653,7 +2810,7 @@ const EditOfflineleads = () => {
                         PAYMENT DETAILS
                     ================================================= */}
 
-                    
+
 
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
@@ -1724,7 +2881,7 @@ const EditOfflineleads = () => {
 
                         {/* Payment Proof */}
 
-                        <div className="col-lg-6">
+                        {paymentMode?.value == 'online' && <div className="col-lg-6">
 
                             <label
                                 className={
@@ -2012,6 +3169,297 @@ const EditOfflineleads = () => {
                                     </div>
                                 )}
 
+                        </div>}
+
+                        {/* Service Terms and Conditions */}
+
+                        <div className="col-lg-6">
+
+                            <label
+                                className={
+                                    styles.labelText
+                                }
+                            >
+                                Service Terms and Conditions
+                            </label>
+
+                            <div className="row">
+
+                                <div className="col-xl-10 col-lg-12">
+
+                                    <div
+                                        className={
+                                            styles.uploadContainer
+                                        }
+                                    >
+
+                                        <span
+                                            className={
+                                                styles.uploadLabel
+                                            }
+                                        >
+                                            {serviceTnC.length >
+                                                0
+                                                ? serviceTnC.length >
+                                                    2
+                                                    ? `${serviceTnC[0].name}, ${serviceTnC[1].name}... (${serviceTnC.length - 2} more)`
+                                                    : serviceTnC
+                                                        .map(
+                                                            file =>
+                                                                file.name
+                                                        )
+                                                        .join(
+                                                            ', '
+                                                        )
+                                                : 'Upload Service Terms and Conditions'}
+                                        </span>
+
+                                        <label
+                                            htmlFor="serviceTnCUpload"
+                                            className={
+                                                styles.uploadButton
+                                            }
+                                        >
+                                            <MdOutlineCloudUpload />
+                                            Upload
+                                        </label>
+
+                                        <input
+                                            type="file"
+                                            multiple
+                                            id="serviceTnCUpload"
+                                            accept=".jpg,.jpeg,.png"
+                                            onChange={
+                                                handleGalleryChange2
+                                            }
+                                            className={
+                                                styles.hiddenInput
+                                            }
+                                        />
+
+                                    </div>
+
+                                    {errors.serviceTnC &&
+                                        serviceTnC.length ===
+                                        0 &&
+                                        existingServiceTnC.length ===
+                                        0 && (
+                                            <p
+                                                className={
+                                                    styles.error
+                                                }
+                                            >
+                                                {
+                                                    errors.serviceTnC
+                                                }
+                                            </p>
+                                        )}
+
+                                </div>
+                            </div>
+
+                            {/* =================================================
+                                Existing Service T&C
+                            ================================================= */}
+
+                            {existingServiceTnC.length >
+                                0 && (
+                                    <div className="row mt-2">
+
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <div
+                                                style={{
+                                                    fontWeight: 600,
+                                                    marginBottom:
+                                                        '10px'
+                                                }}
+                                            >
+                                                Existing Payment
+                                                Proof
+                                            </div>
+
+                                            <div
+                                                className={
+                                                    styles.galleryContainer
+                                                }
+                                            >
+
+                                                {existingServiceTnC.map(
+                                                    (
+                                                        file,
+                                                        index
+                                                    ) => {
+                                                        const imageUrl =
+                                                            getExistingImageUrl(
+                                                                file
+                                                            );
+
+                                                        return (
+                                                            <div
+                                                                className={
+                                                                    styles.imageContainer
+                                                                }
+                                                                key={
+                                                                    file?.id ||
+                                                                    index
+                                                                }
+                                                            >
+
+                                                                {imageUrl ? (
+                                                                    <img
+                                                                        src={
+                                                                            imageUrl
+                                                                        }
+                                                                        alt={`Existing Payment Proof ${index +
+                                                                            1
+                                                                            }`}
+                                                                        className={
+                                                                            styles.previewImage
+                                                                        }
+                                                                    />
+                                                                ) : (
+                                                                    <div
+                                                                        style={{
+                                                                            width:
+                                                                                '100%',
+                                                                            height:
+                                                                                '100px',
+                                                                            display:
+                                                                                'flex',
+                                                                            alignItems:
+                                                                                'center',
+                                                                            justifyContent:
+                                                                                'center',
+                                                                            background:
+                                                                                '#f5f5f5',
+                                                                            color:
+                                                                                '#777'
+                                                                        }}
+                                                                    >
+                                                                        Image
+                                                                        not
+                                                                        available
+                                                                    </div>
+                                                                )}
+
+                                                                <button
+                                                                    type="button"
+                                                                    className={
+                                                                        styles.removeButton
+                                                                    }
+                                                                    onClick={() =>
+                                                                        handleRemoveExistingTnC(
+                                                                            index
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <AiOutlineClose
+                                                                        size={
+                                                                            20
+                                                                        }
+                                                                        style={{
+                                                                            padding:
+                                                                                '2px'
+                                                                        }}
+                                                                    />
+                                                                </button>
+
+                                                            </div>
+                                                        );
+                                                    }
+                                                )}
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                )}
+
+                            {/* =================================================
+                                Newly Selected Payment Proof
+                            ================================================= */}
+
+                            {serviceTnC.length >
+                                0 && (
+                                    <div className="row mt-2">
+
+                                        <div className="col-xl-10 col-lg-12">
+
+                                            <div
+                                                style={{
+                                                    fontWeight: 600,
+                                                    marginBottom:
+                                                        '10px'
+                                                }}
+                                            >
+                                                New Service T&C
+                                            </div>
+
+                                            <div
+                                                className={
+                                                    styles.galleryContainer
+                                                }
+                                            >
+
+                                                {serviceTnC.map(
+                                                    (
+                                                        file,
+                                                        index
+                                                    ) => (
+                                                        <div
+                                                            className={
+                                                                styles.imageContainer
+                                                            }
+                                                            key={`${file.name}-${file.lastModified}-${index}`}
+                                                        >
+
+                                                            <img
+                                                                src={
+                                                                    serviceTnCPreviews[
+                                                                    index
+                                                                    ]
+                                                                }
+                                                                alt={`Preview ${index +
+                                                                    1
+                                                                    }`}
+                                                                className={
+                                                                    styles.previewImage
+                                                                }
+                                                            />
+
+                                                            <button
+                                                                type="button"
+                                                                className={
+                                                                    styles.removeButton
+                                                                }
+                                                                onClick={() =>
+                                                                    handleRemoveGalleryImage2(
+                                                                        index
+                                                                    )
+                                                                }
+                                                            >
+                                                                <AiOutlineClose
+                                                                    size={
+                                                                        20
+                                                                    }
+                                                                    style={{
+                                                                        padding:
+                                                                            '2px'
+                                                                    }}
+                                                                />
+                                                            </button>
+
+                                                        </div>
+                                                    )
+                                                )}
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                )}
+
                         </div>
 
                     </div>
@@ -2020,7 +3468,7 @@ const EditOfflineleads = () => {
                         BOOKING DETAILS
                     ================================================= */}
 
-                    
+
 
                     <div className={`row`}>
                         <div className={`col-xl-11 col-lg-12`}>
@@ -2058,6 +3506,9 @@ const EditOfflineleads = () => {
                                                 setBookingStatus(
                                                     selectedOption
                                                 );
+                                                setLeadStatus(
+                                                    selectedOption
+                                                );
 
                                                 setErrors(
                                                     prev => ({
@@ -2071,7 +3522,7 @@ const EditOfflineleads = () => {
 
                                                 if (
                                                     selectedOption?.value !==
-                                                    'completed'
+                                                    'PU'
                                                 ) {
                                                     setBookingCompletedBy(
                                                         ''
@@ -2100,64 +3551,131 @@ const EditOfflineleads = () => {
                             </div>
                         </div>
 
-                        {/* Completed By */}
-
+                        {/* Booking Completed Date */}
                         <div className="col-lg-6">
-                            <label
-                                className={
-                                    styles.labelText
-                                }
-                            >
+                            <label className={styles.labelText}>
+                                Booking Completed Date
+                            </label>
+
+                            <div className="row">
+                                <div className="col-xl-10 col-lg-12">
+                                    <input
+                                        type="date"
+                                        className={styles.inputField}
+                                        value={bookingCompletedDate}
+                                        max={new Date().toLocaleDateString('en-CA')}
+                                        onChange={(e) => {
+                                            setBookingCompletedDate(e.target.value);
+
+                                            setErrors((prev) => ({
+                                                ...prev,
+                                                bookingCompletedDate: '',
+                                            }));
+                                        }}
+                                        disabled={bookingStatus?.value !== 'PU'}
+                                    />
+
+                                    {errors.bookingCompletedDate && (
+                                        <p className={styles.error}>
+                                            {errors.bookingCompletedDate}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Booking Completed By */}
+                        <div className="col-lg-6">
+                            <label className={styles.labelText}>
                                 Booking Completed By
                             </label>
 
                             <div className="row">
                                 <div className="col-xl-10 col-lg-12">
-
-                                    <input
-                                        type="text"
-                                        autoComplete="off"
-                                        placeholder="Booking Completed By"
-                                        className={
-                                            styles.inputField
-                                        }
+                                    <CustomDropdown
+                                        options={driverOptions}
                                         value={
-                                            bookingCompletedBy
+                                            driverOptions.find(
+                                                (driver) =>
+                                                    driver.value === bookingCompletedBy
+                                            ) || null
                                         }
-                                        onChange={e => {
+                                        onChange={(selectedOption) => {
                                             setBookingCompletedBy(
-                                                e.target.value
+                                                selectedOption?.value || ''
                                             );
 
-                                            setErrors(
-                                                prev => ({
-                                                    ...prev,
-                                                    bookingCompletedBy:
-                                                        ''
-                                                })
-                                            );
+                                            setErrors((prev) => ({
+                                                ...prev,
+                                                bookingCompletedBy: '',
+                                            }));
                                         }}
-                                        disabled={
-                                            bookingStatus?.value !==
-                                            'completed'
+                                        placeholder={
+                                            driverListLoading
+                                                ? 'Loading drivers...'
+                                                : driverOptions.length === 0
+                                                    ? 'No drivers available'
+                                                    : 'Select Driver'
                                         }
+                                        labelledBy="Select Driver"
+                                        closeOnChangedValue={true}
+                                        closeOnSelect={true}
                                     />
 
                                     {errors.bookingCompletedBy && (
-                                        <p
-                                            className={
-                                                styles.error
-                                            }
-                                        >
-                                            {
-                                                errors.bookingCompletedBy
-                                            }
+                                        <p className={styles.error}>
+                                            {errors.bookingCompletedBy}
                                         </p>
                                     )}
-
                                 </div>
                             </div>
                         </div>
+
+                        {/* Select Van - show only when booking is completed */}
+                        {bookingStatus?.value === 'PU' && (
+                            <div className="col-lg-6">
+                                <label className={styles.labelText}>
+                                    Select Van
+                                </label>
+
+                                <div className="row">
+                                    <div className="col-xl-10 col-lg-12">
+                                        <CustomDropdown
+                                            options={vanOptions}
+                                            value={
+                                                vanOptions.find(
+                                                    (van) => van.value === bookingVan
+                                                ) || null
+                                            }
+                                            onChange={(selectedOption) => {
+                                                setBookingVan(selectedOption?.value || '');
+
+                                                setErrors((prev) => ({
+                                                    ...prev,
+                                                    bookingVan: '',
+                                                }));
+                                            }}
+                                            placeholder={
+                                                vanListLoading
+                                                    ? 'Loading vans...'
+                                                    : vanOptions.length === 0
+                                                        ? 'No vans available'
+                                                        : 'Select Van'
+                                            }
+                                            labelledBy="Select Van"
+                                            closeOnChangedValue={true}
+                                            closeOnSelect={true}
+                                        />
+
+                                        {errors.bookingVan && (
+                                            <p className={styles.error}>
+                                                {errors.bookingVan}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                     </div>
 
@@ -2219,8 +3737,8 @@ const EditOfflineleads = () => {
                     </div>
 
                 </form>
-            </div>
-        </div>
+            </div >
+        </div >
     );
 };
 
