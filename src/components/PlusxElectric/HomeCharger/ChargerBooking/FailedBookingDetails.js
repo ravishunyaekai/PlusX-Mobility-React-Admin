@@ -84,7 +84,7 @@ const ChargerBookingDetails = () => {
             bookingStatus: statusMapping[bookingDetails?.status] || bookingDetails?.status,
             // serviceName: bookingDetails?.service_name,
             // serviceType: bookingDetails?.service_type,
-            price: bookingDetails?.service_price ? `${formatIndianNumber((bookingDetails?.service_price))} INR` : '0 INR',
+            price: bookingDetails?.service_price ? `₹ ${formatIndianNumber((bookingDetails?.service_price))}` : '₹ 0',
             slotDate: moment(bookingDetails?.slot_date).format('DD MMM YYYY'),
             slotTime: moment(bookingDetails?.slot_time, 'HH:mm:ss').format('h:mm A'),
             vehicle: bookingDetails?.vehicle_data,

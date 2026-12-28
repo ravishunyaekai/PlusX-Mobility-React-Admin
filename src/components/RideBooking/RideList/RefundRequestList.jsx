@@ -195,7 +195,7 @@ const RefundRequestList = () => {
 
                                 // { key: 'requested_amount', label: 'Refundable Amount' },
                                 { key: 'refund_amount', label: 'Refundable Amount',
-                                    format: (refund_amount) => (refund_amount ? `INR ${formatIndianNumber(refund_amount)}` : formatIndianNumber(refund_amount)) },
+                                    format: (refund_amount) => (refund_amount ? `₹ ${formatIndianNumber(refund_amount)}` : `₹ ${formatIndianNumber(refund_amount)}`) },
                                 {
                                     key: 'status',
                                     label: 'Status',

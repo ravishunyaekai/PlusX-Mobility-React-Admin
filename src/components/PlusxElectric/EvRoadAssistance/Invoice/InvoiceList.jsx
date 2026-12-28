@@ -110,7 +110,7 @@ const RoadAssistanceInvoiceList = () => {
                                 {
                                     key: 'amount',
                                     label: 'Amount',
-                                    format: (amount) => (amount ? `INR ${formatIndianNumber(amount)}` : formatIndianNumber(amount))
+                                    format: (amount) => (amount ? `₹ ${formatIndianNumber(amount)}` : formatIndianNumber(amount))
                                 },
                                 { key: 'payment_status', label: 'Status', format: (status) => (status === "succeeded" ? "Completed" : "Approved") },                            
                                 {

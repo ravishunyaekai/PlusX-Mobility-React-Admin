@@ -109,8 +109,8 @@ const ChargerBookingInvoiceList = () => {
                             { 
                                 key: 'amount', 
                                 label: 'Amount', 
-                                format: (amount) => (`${ formatIndianNumber(( amount).toFixed(2)) } INR` )
-                                // format: (amount) => (amount ? `INR ${ ( amount/100 ).toFixed(2) }` : `INR ${ amount/100 }` )
+                                format: (amount) => (`₹ ${ formatIndianNumber(( amount).toFixed(2)) }` )
+                                // format: (amount) => (amount ? `₹ ${ ( amount/100 ).toFixed(2) }` : `₹ ${ amount/100 }` )
                             },
                             { key : 'payment_status', label : 'Status', format: (status) => (status === "succeeded" ? "Completed" : "Approved") }
                         

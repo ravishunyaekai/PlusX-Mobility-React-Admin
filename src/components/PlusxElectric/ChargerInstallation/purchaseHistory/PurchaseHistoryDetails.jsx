@@ -81,7 +81,7 @@ const EvChargerDetails = () => {
     const sectionContent1 = {
         customer_email   : bookingDetails?.customer_email,
         customer_address : bookingDetails?.customer_address,
-        price            : bookingDetails?.price ? formatIndianNumber(bookingDetails?.price)+' INR ' : '',
+        price            : bookingDetails?.price ? `₹ ${formatIndianNumber(bookingDetails?.price)}`: '',
         product_name     : bookingDetails?.product_name,
         output_Power     : bookingDetails?.outputPower,
         type_of_service  : bookingDetails?.typeOfService,  

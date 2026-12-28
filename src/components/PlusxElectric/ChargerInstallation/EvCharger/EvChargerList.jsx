@@ -97,7 +97,7 @@ const EvChargerList = () => {
                                 { key: 'outputPower', label: 'Output Power' },
                                 {
                                     key: 'price', label: 'Price',
-                                    format: (price) => (price ? `INR ${formatIndianNumber(price)}` : formatIndianNumber(price))
+                                    format: (price) => (price ? `₹ ${formatIndianNumber(price)}` : `₹ ${formatIndianNumber(price)}`)
                                 },
                                 { key: 'status_lable', label: 'Status' },
 

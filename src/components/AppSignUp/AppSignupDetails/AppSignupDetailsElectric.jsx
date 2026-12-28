@@ -759,7 +759,7 @@ const AppSignupDetailsElectric = () => {
                                             key: 'service_price',
                                             label: 'Price',
                                             format: value =>
-                                                `INR ${formatIndianNumber(value) || '0'}`
+                                                `₹ ${formatIndianNumber(value) || '0'}`
                                         },
                                         {
                                             key: 'status',
@@ -840,7 +840,7 @@ const AppSignupDetailsElectric = () => {
                                             key: 'price',
                                             label: 'Price',
                                             format: value =>
-                                                `INR ${formatIndianNumber(value) || '0'}`
+                                                `₹ ${formatIndianNumber(value) || '0'}`
                                         },
                                         {
                                             key: 'order_status',

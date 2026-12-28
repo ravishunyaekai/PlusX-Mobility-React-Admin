@@ -105,7 +105,7 @@ const EVOfflineBookingDetails = () => {
     }
     const sectionContent1 = {
         bookingStatus: statusMapping[bookingDetails?.order_status] || bookingDetails?.order_status,
-        price: formatIndianNumber(bookingDetails?.price) + " INR",
+        price: `₹ ${formatIndianNumber(bookingDetails?.price)}`,
         vehicle: bookingDetails?.vehicle_data,
         current_percent: bookingDetails?.battery_level > 0 ? "More than 5%" : "0%",
         jumpStart: bookingDetails?.jump_start_required,

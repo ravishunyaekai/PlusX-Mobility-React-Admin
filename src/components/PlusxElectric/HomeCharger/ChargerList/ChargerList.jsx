@@ -126,7 +126,7 @@ const ChargerList = () => {
                         keyMapping   ={[
                             { key: 'charger_id',     label: 'Booking ID' }, 
                             { key: 'charger_name',   label: 'Charger Name' }, 
-                            { key: 'charger_price',  label: 'Charger Price',    format: (price) => (price ? ` ${price} INR` : '') },
+                            { key: 'charger_price',  label: 'Charger Price',    format: (price) => (price ? ` ₹  ${price}` : '') },
                             { key: 'status',         label: 'Status',           format: (status) => (status === 1 ? "Active" : "Inactive") } 
                         ]}
                     />

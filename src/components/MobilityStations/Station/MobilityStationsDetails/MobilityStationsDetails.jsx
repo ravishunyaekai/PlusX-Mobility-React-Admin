@@ -407,7 +407,7 @@ const MobilityStationsDetails = () => {
                                     { key: "cycle_type", label: "Type of Cycle" },
                                     {
                                         key: "base_price", label: "Base Price",
-                                        format: (base_price) => (base_price ? `INR ${formatIndianNumber(base_price)}` : formatIndianNumber(base_price))
+                                        format: (base_price) => (base_price ? `₹ ${formatIndianNumber(base_price)}` : formatIndianNumber(base_price))
                                     },
                                     {
                                         key: 'lock_number', label: 'Locker No.', format: (value) => {
