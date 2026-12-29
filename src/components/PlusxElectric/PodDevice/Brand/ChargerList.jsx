@@ -109,7 +109,7 @@ const ChargerList = () => {
                     { 
                         key: 'charger_price', 
                         label: 'Charger Price', 
-                        format: (price) => (price ? `₹ ${price}` : '') 
+                        format: (price) => (price ? `₹${price}` : '') 
                     },
                     { key: 'status', label: 'Status', format: (status) => (status === 1 ? "Active" : "Inactive") } 
                 ]}

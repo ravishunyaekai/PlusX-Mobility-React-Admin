@@ -74,7 +74,7 @@ const ProductDetails = () => {
         compatible    : bookingDetails?.compatible,
         outputPower   : bookingDetails?.outputPower,
         warrantyType  : bookingDetails?.warrantyType,
-        price         : '₹ '+bookingDetails?.price,
+        price         : '₹'+bookingDetails?.price,
         // specification : bookingDetails?.vehicle_specification,
         vehicle_brand : bookingDetails?.vehicle_brand,
         vehicle_modal : bookingDetails?.vehicle_modal,

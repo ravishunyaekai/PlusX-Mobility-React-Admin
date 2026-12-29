@@ -1245,10 +1245,8 @@ const AddEVOfflineleads = () => {
         }
 
         if (!selectedPackage?.value) {
-
             newErrors.selectedPackage =
                 'Charging Package is required.';
-
         }
 
         if (!phoneNumber.trim()) {
@@ -1264,8 +1262,8 @@ const AddEVOfflineleads = () => {
 
         if (!emailId.trim()) {
 
-            newErrors.emailId =
-                'Email ID is required.';
+            // newErrors.emailId =
+            //     'Email ID is required.';
 
         } else if (!isValidEmail(emailId)) {
 
@@ -2801,40 +2799,37 @@ const AddEVOfflineleads = () => {
                             </div>
 
                             {/* Booking Completed Time */}
+                            <div className="col-lg-6">
 
-                            {bookingStatus?.value === 'completed' && (
+                                <label className={styles.labelText}>
+                                    Booking Completed Time
+                                </label>
 
-                                <div className="col-lg-6">
+                                <div className="row">
+                                    <div className="col-xl-10 col-lg-12">
 
-                                    <label className={styles.labelText}>
-                                        Booking Completed Time
-                                    </label>
+                                        <InputMask
+                                            mask="99:99"
+                                            className={styles.inputField}
+                                            value={bookingCompletedTime}
+                                            onChange={(e) => {
+                                                setBookingCompletedTime(e.target.value);
+                                                clearError('bookingCompletedTime');
+                                            }}
+                                            placeholder="HH:MM"
+                                        />
 
-                                    <div className="row">
-                                        <div className="col-xl-10 col-lg-12">
+                                        {errors.bookingCompletedTime && (
+                                            <p className={styles.error}>
+                                                {errors.bookingCompletedTime}
+                                            </p>
+                                        )}
 
-                                            <InputMask
-                                                mask="99:99"
-                                                className={styles.inputField}
-                                                value={bookingCompletedTime}
-                                                onChange={(e) => {
-                                                    setBookingCompletedTime(e.target.value);
-                                                    clearError('bookingCompletedTime');
-                                                }}
-                                                placeholder="HH:MM"
-                                            />
-
-                                            {errors.bookingCompletedTime && (
-                                                <p className={styles.error}>
-                                                    {errors.bookingCompletedTime}
-                                                </p>
-                                            )}
-
-                                        </div>
                                     </div>
-
                                 </div>
-                            )}
+
+                            </div>
+
 
                             {/* Select Van */}
 

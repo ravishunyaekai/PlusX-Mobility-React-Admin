@@ -231,7 +231,7 @@ const ChargeShareDetails = () => {
         accessPermit     : bookingDetails?.accessPermit == 1 ? 'Yes' : 'No' || '-',
         park_no         : bookingDetails?.park_no || "-",
         park_floor      : bookingDetails?.park_floor||"-",
-        chargeRecomendRate     :bookingDetails?.chargeRecomendRate ? `₹ ${formatIndianNumber(bookingDetails?.chargeRecomendRate || 0)} per kW` : "",
+        chargeRecomendRate     :bookingDetails?.chargeRecomendRate ? `₹${formatIndianNumber(bookingDetails?.chargeRecomendRate || 0)} per kW` : "",
         charger_status  : bookingDetails?.charger_status|| "",
         open_days       : openDays,
         open_time       : openTimes

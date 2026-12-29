@@ -208,7 +208,7 @@ const RoadAssistanceTimeSlotList = () => {
                                                         return `${formattedStart} - ${formattedEnd}`;
                                                     })() : 'N/A'}
                                                 </td>
-                                                <td>₹ {slot.slot_price || 0}</td>
+                                                <td>₹{slot.slot_price || 0}</td>
                                                 {/* <td>{slot.booking_limit || '0'}</td>
                                                 <td>{slot.slot_booking_count || '0'}</td>
                                                 <td>{slot.remaining_booking || '0'}</td> */}

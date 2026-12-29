@@ -34,7 +34,7 @@ const EditChargerContentSection = () => {
           <div className="col-xl-4 col-lg-6 col-12">
             <div className={styles.editChargerContainer}>
               <span className={styles.editChargerChargerHeading}>Charger Price</span>
-              <input type="text" className={styles.editChargerContent} placeholder='₹ 150' />
+              <input type="text" className={styles.editChargerContent} placeholder='₹150' />
             </div>
           </div>
         </div>

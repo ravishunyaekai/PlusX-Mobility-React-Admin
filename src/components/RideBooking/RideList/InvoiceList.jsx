@@ -119,7 +119,7 @@ const InvoiceList = () => {
                             { key: 'user_name',         label: 'Customer Name' }, 
                             { key: 'contact_no',         label: 'Customer Mobile' }, 
                             { key: 'price',             label: 'Amount',
-                                    format: (price) => (price ? `₹ ${formatIndianNumber(price)}` : formatIndianNumber(price)) },
+                                    format: (price) => (price ? `₹${formatIndianNumber(price)}` : formatIndianNumber(price)) },
                             { key: 'action', label: 'Action', relatedKeys: ['status'], 
                                 format: (data, key, relatedKeys) => {
                                     return (

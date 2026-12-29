@@ -271,7 +271,7 @@ const CycleList = () => {
                                 { key: 'station_name', label: 'Station Name' },
                                 {
                                     key: 'base_price', label: 'Base Price',
-                                    format: (base_price) => (base_price ? `₹ ${formatIndianNumber(base_price)}` : formatIndianNumber(base_price))
+                                    format: (base_price) => (base_price ? `₹${formatIndianNumber(base_price)}` : formatIndianNumber(base_price))
                                 },
                                 {
                                     key: 'lock_number', label: 'Locker No.', format: (value) => {

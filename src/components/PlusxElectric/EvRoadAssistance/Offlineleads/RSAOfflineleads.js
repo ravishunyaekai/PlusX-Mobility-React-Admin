@@ -308,26 +308,33 @@ const RSAOfflineleads = () => {
             {loading ? <Loader /> :
                 chargerBookingList.length === 0 ? (
                     <EmptyList
-                        tableHeaders={["Booking Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
+                        tableHeaders={["Booking Date", "Booking Completed Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
                         message="No data available"
                     />
                 ) : (
                     <>
                         <List
-                            tableHeaders={["Booking Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
+                            tableHeaders={["Booking Date", "Booking Completed Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
                             listData={chargerBookingList}
                             pageHeading="EV Road Assistance Offline Leads"
                             keyMapping={[
                                 {
-                                    key: 'booking_date', label: 'Date & Time', format: (date) => {
+                                    key: 'booking_date', label: 'Date', format: (date) => {
                                         return date
-                                            ? moment(date).format('DD MMM YYYY hh:mm A')
+                                            ? moment(date).format('DD MMM YYYY')
+                                            : '-';
+                                    }
+                                },
+                                {
+                                    key: 'booking_completed_date', label: 'Date', format: (date) => {
+                                        return date
+                                            ? moment(date).format('DD MMM YYYY')
                                             : '-';
                                     }
                                 },
                                 { key: 'request_id', label: 'Order ID' },
                                 { key: 'name', label: 'Customer Name' },
-                                { key: 'price', label: 'Price', format: (price) => (price ? `₹ ${formatIndianNumber(Number(price)?.toFixed(2))} ` : '₹ 0 ') },
+                                { key: 'price', label: 'Price', format: (price) => (price ? `₹${formatIndianNumber(Number(price)?.toFixed(2))} ` : '₹0 ') },
                                 { key: 'order_status', label: 'Status', format: (status) => statusMapping[status] || status },
                                 { key: 'driver_name', label: 'Driver Name' },
                                 {

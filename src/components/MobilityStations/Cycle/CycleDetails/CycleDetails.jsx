@@ -79,7 +79,7 @@ const CycleDetails = () => {
                                 <div className={styles.cardSections}>
                                     <div className={styles.serviceCard}>
                                         <div className={styles.title}>Base Price</div>
-                                        <div className={styles.value}>₹ {formatIndianNumber(CycleDetails?.cycle.base_price)}</div>
+                                        <div className={styles.value}>₹{formatIndianNumber(CycleDetails?.cycle.base_price)}</div>
                                     </div>
                                 </div>
                                 

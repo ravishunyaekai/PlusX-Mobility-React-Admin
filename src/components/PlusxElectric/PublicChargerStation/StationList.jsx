@@ -134,7 +134,7 @@ const StationList = () => {
                             {
                                 key: 'price',
                                 label: 'Price',
-                                format: (price) => (price ? `₹ ${price}` : '')
+                                format: (price) => (price ? `₹${price}` : '')
                             },
                             {
                                 key: 'address',

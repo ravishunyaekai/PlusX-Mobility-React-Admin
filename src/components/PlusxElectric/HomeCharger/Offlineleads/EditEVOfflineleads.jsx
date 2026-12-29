@@ -933,7 +933,7 @@ const EditEVOfflineleads = () => {
                 'Please enter a valid 10 digit phone number.';
         }
         if (!emailId.trim()) {
-            newErrors.emailId = 'Email ID is required.';
+            // newErrors.emailId = 'Email ID is required.';
         } else if (!isValidEmail(emailId)) {
             newErrors.emailId = 'Please enter a valid email ID.';
         }
@@ -1075,8 +1075,9 @@ const EditEVOfflineleads = () => {
                     appendIfSet('podId', bookingVan);
                 }
                 appendIfSet('booking_date', bookingDate);
-                if (currentBookingStatus === 'PU' && bookingCompletedDate) {
+                if (currentBookingStatus === 'PU') {
                     appendIfSet('booking_completed_date', bookingCompletedDate);
+                    appendIfSet('booking_completed_time', bookingCompletedTime);
                 }
                 if (Array.isArray(paymentProof)) {
                     paymentProof.forEach((file) => {

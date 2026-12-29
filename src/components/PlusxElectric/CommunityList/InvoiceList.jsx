@@ -290,7 +290,7 @@ const PublicInvoiceList = () => {
                                     value !== null &&
                                         value !== undefined &&
                                         value !== ''
-                                        ? `₹ ${formatIndianNumber(value)}`
+                                        ? `₹${formatIndianNumber(value)}`
                                         : ''
                             },
                             {
@@ -300,7 +300,7 @@ const PublicInvoiceList = () => {
                                     value !== null &&
                                         value !== undefined &&
                                         value !== ''
-                                        ? `₹ ${formatIndianNumber(value)}`
+                                        ? `₹${formatIndianNumber(value)}`
                                         : ''
                             },
                             {
@@ -310,7 +310,7 @@ const PublicInvoiceList = () => {
                                     value !== null &&
                                         value !== undefined &&
                                         value !== ''
-                                        ? `₹ ${formatIndianNumber(value)}`
+                                        ? `₹${formatIndianNumber(value)}`
                                         : ''
                             },
                             {

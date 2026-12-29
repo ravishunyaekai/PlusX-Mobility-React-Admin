@@ -63,7 +63,7 @@ const ChargerBookingDetails = () => {
     }
     const sectionContent1 = {
         bookingStatus : 'Payment Not Received',
-        price         : bookingDetails?.price ? `₹ ${ formatIndianNumber(( bookingDetails?.price ).toFixed(2)) }` : '₹ 0',
+        price         : bookingDetails?.price ? `₹${ formatIndianNumber(( bookingDetails?.price ).toFixed(2)) }` : '₹0',
         vehicle        : bookingDetails?.vehicle_data,
         address: (
             <a

@@ -71,7 +71,9 @@ const RoadAssistanceOfflineBookingDetails = () => {
     const content = {
         bookingId: bookingDetails?.request_id,
         customerId: bookingDetails?.rider_id,
-        createdAt: bookingDetails?.created_at, //moment(bookingDetails?.created_at).format('DD MMM YYYY h:mm A'),
+        createdAt: bookingDetails?.booking_date
+        ? moment(bookingDetails.booking_date).format('DD MMM YYYY')
+        : '',
         driverName: rsa_data ? rsa_data[0] : '',
         driverContact: rsa_data ? rsa_data[1] : '',
         podId: bookingDetails?.pod_id,
@@ -98,7 +100,7 @@ const RoadAssistanceOfflineBookingDetails = () => {
     }
     const sectionContent1 = {
         bookingStatus: statusMapping[bookingDetails?.order_status] || bookingDetails?.order_status,
-        price:  "₹ " + formatIndianNumber(bookingDetails?.price),
+        price:  "₹" + formatIndianNumber(bookingDetails?.price),
         vehicle: bookingDetails?.vehicle_data,
         current_percent: bookingDetails?.battery_level > 0 ? "More than 5%" : "0%",
         jumpStart: bookingDetails?.jump_start_required,

@@ -92,7 +92,7 @@ const RoadAssistanceBookingDetails = () => {
     }
     const sectionContent1 = {
         bookingStatus : statusMapping[bookingDetails?.order_status] || bookingDetails?.order_status,
-        price         : "₹ "+ formatIndianNumber(bookingDetails?.price),
+        price         : "₹"+ formatIndianNumber(bookingDetails?.price),
         vehicle        : bookingDetails?.vehicle_data,
         address : (
             <a
