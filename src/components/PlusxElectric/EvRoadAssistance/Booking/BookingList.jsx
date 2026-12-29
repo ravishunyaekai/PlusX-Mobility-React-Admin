@@ -290,7 +290,7 @@ const RoadAssistanceBookingList = () => {
                             listData={chargerBookingList}
                             pageHeading="EV Road Assistance Booking List"
                             keyMapping={[
-                                { key: 'created_at', label: 'Date & Time', format: (date) => moment(date).format('DD MMM YYYY hh:mm A') },
+                                { key: 'created_at', label: 'Date & Time', format: (date) => moment(date).format('DD MMM YYY') },
                                 { key: 'request_id', label: 'Order ID' },
                                 { key: 'name', label: 'Customer Name' },
                                 { key: 'price', label: 'Price', format: (price) => (price ? `₹${formatIndianNumber(price.toFixed(2))}` : '₹0') },
