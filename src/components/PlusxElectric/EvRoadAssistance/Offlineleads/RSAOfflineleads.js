@@ -308,16 +308,17 @@ const RSAOfflineleads = () => {
             {loading ? <Loader /> :
                 chargerBookingList.length === 0 ? (
                     <EmptyList
-                        tableHeaders={["Booking Date", "Booking Completed Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
+                        tableHeaders={["Booking ID", "Booking Date", "Booking Completed Date", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
                         message="No data available"
                     />
                 ) : (
                     <>
                         <List
-                            tableHeaders={["Booking Date", "Booking Completed Date", "Booking ID", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
+                            tableHeaders={["Booking ID", "Booking Date", "Booking Completed Date", "Customer Name", "Price", "Status", "Driver Name", "Action", ""]}
                             listData={chargerBookingList}
                             pageHeading="EV Road Assistance Offline Leads"
                             keyMapping={[
+                                { key: 'request_id', label: 'Order ID' },
                                 {
                                     key: 'booking_date', label: 'Date', format: (date) => {
                                         return date
@@ -332,7 +333,6 @@ const RSAOfflineleads = () => {
                                             : '-';
                                     }
                                 },
-                                { key: 'request_id', label: 'Order ID' },
                                 { key: 'name', label: 'Customer Name' },
                                 { key: 'price', label: 'Price', format: (price) => (price ? `₹${formatIndianNumber(Number(price)?.toFixed(2))} ` : '₹0 ') },
                                 { key: 'order_status', label: 'Status', format: (status) => statusMapping[status] || status },

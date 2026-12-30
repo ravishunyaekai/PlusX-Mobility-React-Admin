@@ -1048,13 +1048,13 @@ const AddOfflineleads = () => {
             //         'Lead Status is required.';
             // }
 
-            // if (
-            //     leadStatus?.value === 'NC' &&
-            //     !reasonForNonConversion?.value
-            // ) {
-            //     newErrors.reasonForNonConversion =
-            //         'Reason for Non-Conversion is required.';
-            // }
+            if (
+                leadStatus?.value === 'NC' &&
+                !reasonForNonConversion?.value
+            ) {
+                newErrors.reasonForNonConversion =
+                    'Reason for Non-Conversion is required.';
+            }
 
             // if (
             //     reasonForNonConversion?.value === 'other' &&

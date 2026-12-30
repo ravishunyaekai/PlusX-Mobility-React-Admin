@@ -114,7 +114,7 @@ const Invoice = ({ title, service, details }) => {
                                         </table>
                                     </td>
                                 )}
-                                {(title == 'Portable Charger Invoice Details' || title == 'Road Assistance Invoice Details') && (
+                                {(title == 'Portable Charger Invoice Details') && (
                                     <td colSpan="2">
                                         <table style={{ width: '100%', borderSpacing: 0, marginTop: "16px" }}>
                                             <thead>
@@ -238,6 +238,58 @@ const Invoice = ({ title, service, details }) => {
                                         </table>
                                     </td>
                                 )}
+                                {title == 'Road Assistance Invoice Details' && (
+                                    <td colSpan="2">
+                                        <table
+                                            style={{
+                                                width: "100%",
+                                                borderSpacing: 0,
+                                                marginTop: "16px",
+                                            }}
+                                        >
+                                            <thead>
+                                                <tr className={styles.serviceHeader}>
+                                                    <th>Item Name</th>
+                                                    <th className={styles.amountRightAlign}>Amount</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+
+                                                <tr className={styles.serviceItem}>
+                                                    <td>
+                                                        EV Road Assistance
+                                                    </td>
+
+                                                    <td className={styles.amountRightAlign}>
+                                                        {"₹"} {formatIndianNumber(Number(Number(details?.servicePrice || 0)?.toFixed(2)))}
+                                                    </td>
+                                                </tr>
+
+                                                {details?.package_data?.discount > 0 && (
+                                                    <tr className={styles.serviceItem}>
+                                                        <td>Discount</td>
+
+                                                        <td className={styles.amountRightAlign}>
+                                                            -{"₹"}{" "}
+                                                            {formatIndianNumber((details?.package_data?.discount || 0)?.toFixed(2))}
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                                <tr className={styles.serviceItem}>
+                                                    <td>
+                                                        {"GST (18%)"}
+                                                    </td>
+
+                                                    <td className={styles.amountRightAlign}>
+                                                        {"₹"} {formatIndianNumber((details?.t_vat_amt || 0)?.toFixed(2))}
+                                                    </td>
+                                                </tr>
+
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                )}
                             </tr>
                             <tr className={styles.serviceItem}>
                                 <td style={{ width: '60%', textAlign: 'left' }}>
@@ -246,7 +298,7 @@ const Invoice = ({ title, service, details }) => {
                                 <td className={styles.amountRightAlign}>
                                     <p className={styles.totalAmountValue}>
                                         {/* {details?.currency?.toUpperCase() || '₹'} {Number(details?.package_data?.amount || 0).toFixed(2)} */}
-                                        {'₹'} {formatIndianNumber(Number(details?.package_data?.amount || 0)?.toFixed(2))}
+                                        {'₹'} {formatIndianNumber(Number(details?.price || 0)?.toFixed(2))}
                                     </p>
                                 </td>
                             </tr>
