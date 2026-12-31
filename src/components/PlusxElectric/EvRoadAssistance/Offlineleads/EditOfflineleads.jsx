@@ -1132,6 +1132,7 @@ const validateForm = () => {
             appendIfSet('price', price.trim());
             appendIfSet('vehicle_make', vehicleMake?.value);
             appendIfSet('vehicle_model', vehicleModel?.value);
+            appendIfSet('reason_for_non_conversion', reasonForNonConversion?.value);
             if (batteryLevel?.value !== undefined && batteryLevel?.value !== null && batteryLevel?.value !== '') {
                 appendIfSet(
                     'battery_level',
