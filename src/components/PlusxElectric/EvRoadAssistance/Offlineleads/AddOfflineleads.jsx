@@ -1121,8 +1121,8 @@ const AddOfflineleads = () => {
 
         if (!emailId.trim()) {
 
-            // newErrors.emailId =
-            //     'Email ID is required.';
+            newErrors.emailId =
+                'Email ID is required.';
 
         } else if (!isValidEmail(emailId)) {
 
@@ -1216,10 +1216,19 @@ const AddOfflineleads = () => {
                     'Payment Proof is required for Online payment.';
             }
 
-            if (!bookingCompletedBy) {
-                newErrors.bookingCompletedBy =
-                    'Booking Completed By is required.';
+
+            // =================================================
+            // SERVICE TERMS AND CONDITIONS
+            // =================================================
+
+            if (
+                showServiceTnC &&
+                serviceTnC.length === 0
+            ) {
+                newErrors.serviceTnC =
+                    'Service Terms & Conditions is required.';
             }
+
         }
 
         // =================================================
@@ -1229,46 +1238,39 @@ const AddOfflineleads = () => {
         if (bookingStatus?.value === 'completed') {
 
             if (!bookingCompletedDate) {
-                newErrors.bookingCompletedDate =
-                    'Booking Completed Date is required.';
+                newErrors.bookingCompletedDate = 'Booking Completed Date is required.';
             }
 
             if (!bookingCompletedTime.trim()) {
-                newErrors.bookingCompletedTime =
-                    'Booking Completed Time is required.';
+                newErrors.bookingCompletedTime = 'Booking Completed Time is required.';
             } else if (
                 !/^([01]\d|2[0-3]):([0-5]\d)$/.test(bookingCompletedTime)
             ) {
                 newErrors.bookingCompletedTime =
                     'Please enter a valid time in HH:MM format.';
             }
+
+            // =================================================
+            // VAN VALIDATION
+            // =================================================
+
+            if (showVanField && !bookingVan) {
+                newErrors.bookingVan =
+                    'Please select a Van.';
+            }
+            
+            if (!bookingCompletedBy) {
+                newErrors.bookingCompletedBy =
+                    'Booking Completed By is required.';
+            }
         }
 
-        // =================================================
-        // SERVICE TERMS AND CONDITIONS
-        // =================================================
-
-        if (
-            showServiceTnC &&
-            serviceTnC.length === 0
-        ) {
-            newErrors.serviceTnC =
-                'Service Terms & Conditions is required.';
-        }
-
-        // =================================================
-        // VAN VALIDATION
-        // =================================================
-
-        if (showVanField && !bookingVan) {
-            newErrors.bookingVan =
-                'Please select a Van.';
-        }
 
         setErrors(newErrors);
 
         return Object.keys(newErrors).length === 0;
     };
+    console.log(errors);
 
     // =====================================================
     // SUBMIT
@@ -2193,138 +2195,138 @@ const AddOfflineleads = () => {
                         PAYMENT DETAILS
                     ====================================================== */}
 
-                    {/* {showPaymentSection && ( */}
+                    {showPaymentSection && (
 
-                    <>
-                        <div className="row">
-                            <div className="col-xl-11 col-lg-12">
-                                <label className={styles.featureLabel}>
-                                    Payment Details
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="row">
-
-                            {/* Payment Mode */}
-
-                            <div className="col-lg-6">
-
-                                <label className={styles.labelText}>
-                                    Mode of Payment
-                                </label>
-
-                                <div className="row">
-                                    <div className="col-xl-10 col-lg-12">
-
-                                        <CustomDropdown
-                                            options={paymentModeOptions}
-                                            value={paymentMode}
-                                            onChange={(option) => {
-
-                                                setPaymentMode(option || null);
-
-                                                if (option?.value !== 'online') {
-                                                    setPaymentProof([]);
-                                                    clearError('paymentProof');
-                                                }
-
-                                                clearError('paymentMode');
-                                            }}
-                                            labelledBy="Select Payment Mode"
-                                            closeOnChangedValue={true}
-                                            closeOnSelect={true}
-                                        />
-
-                                        {errors.paymentMode && (
-                                            <p className={styles.error}>
-                                                {errors.paymentMode}
-                                            </p>
-                                        )}
-
-                                    </div>
+                        <>
+                            <div className="row">
+                                <div className="col-xl-11 col-lg-12">
+                                    <label className={styles.featureLabel}>
+                                        Payment Details
+                                    </label>
                                 </div>
-
                             </div>
 
-                            {/* Payment Proof */}
+                            <div className="row">
 
-                            {paymentMode?.value === 'online' && (
+                                {/* Payment Mode */}
 
                                 <div className="col-lg-6">
 
                                     <label className={styles.labelText}>
-                                        Payment Proof
+                                        Mode of Payment
                                     </label>
 
                                     <div className="row">
                                         <div className="col-xl-10 col-lg-12">
 
-                                            <div className={styles.uploadContainer}>
+                                            <CustomDropdown
+                                                options={paymentModeOptions}
+                                                value={paymentMode}
+                                                onChange={(option) => {
 
-                                                <span className={styles.uploadLabel}>
-                                                    {paymentProof.length > 0
-                                                        ? paymentProof.length > 2
-                                                            ? `${paymentProof[0].name}, ${paymentProof[1].name}... (${paymentProof.length - 2} more)`
-                                                            : paymentProof.map(file => file.name).join(', ')
-                                                        : 'Upload Payment Proof'}
-                                                </span>
+                                                    setPaymentMode(option || null);
 
-                                                <label
-                                                    htmlFor="galaryImage"
-                                                    className={styles.uploadButton}
-                                                >
-                                                    <MdOutlineCloudUpload />
-                                                    Upload
-                                                </label>
+                                                    if (option?.value !== 'online') {
+                                                        setPaymentProof([]);
+                                                        clearError('paymentProof');
+                                                    }
 
-                                                <input
-                                                    type="file"
-                                                    multiple
-                                                    id="galaryImage"
-                                                    accept=".pdf,.jpg,.jpeg,.png"
-                                                    onChange={handleGalleryChange}
-                                                    className={styles.hiddenInput}
-                                                />
+                                                    clearError('paymentMode');
+                                                }}
+                                                labelledBy="Select Payment Mode"
+                                                closeOnChangedValue={true}
+                                                closeOnSelect={true}
+                                            />
 
-                                            </div>
-
-                                            {errors.paymentProof && (
+                                            {errors.paymentMode && (
                                                 <p className={styles.error}>
-                                                    {errors.paymentProof}
+                                                    {errors.paymentMode}
                                                 </p>
                                             )}
 
                                         </div>
                                     </div>
 
-                                    {paymentProof.length > 0 && (
+                                </div>
+
+                                {/* Payment Proof */}
+
+                                {paymentMode?.value === 'online' && (
+
+                                    <div className="col-lg-6">
+
+                                        <label className={styles.labelText}>
+                                            Payment Proof
+                                        </label>
 
                                         <div className="row">
                                             <div className="col-xl-10 col-lg-12">
 
-                                                <div className={styles.galleryContainer}>
+                                                <div className={styles.uploadContainer}>
 
-                                                    {paymentProof.map((file, index) =>
-                                                        renderFilePreview(
-                                                            file,
-                                                            index,
-                                                            handleRemoveGalleryImage
-                                                        )
-                                                    )}
+                                                    <span className={styles.uploadLabel}>
+                                                        {paymentProof.length > 0
+                                                            ? paymentProof.length > 2
+                                                                ? `${paymentProof[0].name}, ${paymentProof[1].name}... (${paymentProof.length - 2} more)`
+                                                                : paymentProof.map(file => file.name).join(', ')
+                                                            : 'Upload Payment Proof'}
+                                                    </span>
+
+                                                    <label
+                                                        htmlFor="galaryImage"
+                                                        className={styles.uploadButton}
+                                                    >
+                                                        <MdOutlineCloudUpload />
+                                                        Upload
+                                                    </label>
+
+                                                    <input
+                                                        type="file"
+                                                        multiple
+                                                        id="galaryImage"
+                                                        accept=".pdf,.jpg,.jpeg,.png"
+                                                        onChange={handleGalleryChange}
+                                                        className={styles.hiddenInput}
+                                                    />
 
                                                 </div>
 
+                                                {errors.paymentProof && (
+                                                    <p className={styles.error}>
+                                                        {errors.paymentProof}
+                                                    </p>
+                                                )}
+
                                             </div>
                                         </div>
-                                    )}
 
-                                </div>
-                            )}
+                                        {paymentProof.length > 0 && (
 
-                        </div>
-                    </>
-                    {/* )} */}
+                                            <div className="row">
+                                                <div className="col-xl-10 col-lg-12">
+
+                                                    <div className={styles.galleryContainer}>
+
+                                                        {paymentProof.map((file, index) =>
+                                                            renderFilePreview(
+                                                                file,
+                                                                index,
+                                                                handleRemoveGalleryImage
+                                                            )
+                                                        )}
+
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        )}
+
+                                    </div>
+                                )}
+
+                            </div>
+                        </>
+                    )}
 
                     {/* =====================================================
                         SERVICE TERMS AND CONDITIONS

@@ -42,6 +42,8 @@ const EditOfflineleads = () => {
         return selectedLeadStatus?.value === 'NC' ? '1' : '0';
     };
 
+    const isBookingCompleted = status === '1';
+
     const navigate = useNavigate();
     const { id } = useParams();
     const userDetails = JSON.parse(sessionStorage.getItem('userDetails'));
@@ -325,6 +327,28 @@ const EditOfflineleads = () => {
         { value: 'PU', label: 'Completed' },
         { value: 'C', label: 'Cancelled' },
     ];
+
+    // =====================================================
+    // CONDITIONAL FIELDS
+    // =====================================================
+
+    const showVanField =
+        isBookingCompleted ||
+        bookingStatus?.value === 'completed';
+
+    const showServiceTnC =
+        !isBookingCompleted
+            ? bookingStatus?.value === 'completed'
+            : bookingStatus?.value !== 'cancelled';
+
+    const showPaymentSection =
+        bookingStatus?.value !== 'cancelled';
+
+    const showCancellationRemarks =
+        bookingStatus?.value === 'cancelled';
+
+    const showBookingCompletedDate =
+        bookingStatus?.value === 'completed';
 
     const getUserDetails = () => {
         try {
@@ -818,104 +842,253 @@ const EditOfflineleads = () => {
         }
     };
 
-    const validateForm = () => {
-        const newErrors = {};
-        const isCompletingNow = bookingStatus?.value === 'PU';
-        const isIncompleteBooking = isBookingNotCompleted && !isCompletingNow;
-        const isCompletedBooking = !isBookingNotCompleted || isCompletingNow;
-        if (leadStatus?.value === 'NC' && !reasonForNonConversion?.value) {
-            newErrors.reasonForNonConversion = 'Reason for Non-Conversion is required.';
-        }
-        if (isIncompleteBooking) {
-            if (!phoneNumber.trim()) {
-                newErrors.phoneNumber = 'Phone Number is required.';
-            } else if (!/^\d{10}$/.test(phoneNumber.trim())) {
-                newErrors.phoneNumber = 'Please enter a valid 10 digit phone number.';
-            }
-            if (locationLink.trim() && !isValidLocationUrl(locationLink)) {
-                newErrors.locationLink = 'Please enter a valid URL.';
-            }
-            setErrors(newErrors);
-            return Object.keys(newErrors).length === 0;
-        }
-        if (!bookingStatus?.value) {
-            newErrors.bookingStatus = 'Booking Status is required.';
-        }
-        if (!customerName.trim()) {
-            newErrors.customerName = 'Customer Name is required.';
-        }
-        if (!phoneNumber.trim()) {
-            newErrors.phoneNumber = 'Phone Number is required.';
+    
+const validateForm = () => {
+    const newErrors = {};
+
+    const isCompletingNow = bookingStatus?.value === 'PU';
+
+    const isIncompleteBooking =
+        isBookingNotCompleted && !isCompletingNow;
+
+    const isCompletedBooking =
+        !isBookingNotCompleted || isCompletingNow;
+
+    const hasPhone = phoneNumber.trim() !== '';
+    const hasEmail = emailId.trim() !== '';
+
+    // =================================================
+    // NON-CONVERSION VALIDATION
+    // =================================================
+
+    if (
+        leadStatus?.value === 'NC' &&
+        !reasonForNonConversion?.value
+    ) {
+        newErrors.reasonForNonConversion =
+            'Reason for Non-Conversion is required.';
+    }
+
+    // =================================================
+    // INCOMPLETE BOOKING VALIDATION
+    // =================================================
+
+    if (isIncompleteBooking) {
+
+        if (!hasPhone) {
+            newErrors.phoneNumber =
+                'Please enter Phone Number.';
         } else if (!/^\d{10}$/.test(phoneNumber.trim())) {
             newErrors.phoneNumber =
                 'Please enter a valid 10 digit phone number.';
         }
-        if (!emailId.trim()) {
-            // newErrors.emailId = 'Email ID is required.';
-        } else if (!isValidEmail(emailId)) {
-            newErrors.emailId = 'Please enter a valid email ID.';
+
+        if (hasEmail && !isValidEmail(emailId)) {
+            newErrors.emailId =
+                'Please enter a valid email ID.';
         }
-        if (!state?.value) {
-            newErrors.state = 'State is required.';
+
+        if (
+            locationLink.trim() &&
+            !isValidLocationUrl(locationLink)
+        ) {
+            newErrors.locationLink =
+                'Please enter a valid URL.';
         }
-        if (!city?.value) {
-            newErrors.city = 'City is required.';
+
+        setErrors(newErrors);
+
+        return Object.keys(newErrors).length === 0;
+    }
+
+    // =================================================
+    // COMPLETED BOOKING VALIDATION
+    // =================================================
+
+    if (!bookingStatus?.value) {
+        newErrors.bookingStatus =
+            'Booking Status is required.';
+    }
+
+    if (!customerName.trim()) {
+        newErrors.customerName =
+            'Customer Name is required.';
+    }
+
+    if (!hasPhone) {
+        newErrors.phoneNumber =
+            'Phone Number is required.';
+    } else if (!/^\d{10}$/.test(phoneNumber.trim())) {
+        newErrors.phoneNumber =
+            'Please enter a valid 10 digit phone number.';
+    }
+
+    if (!hasEmail) {
+        newErrors.emailId =
+            'Email ID is required.';
+    } else if (!isValidEmail(emailId)) {
+        newErrors.emailId =
+            'Please enter a valid email ID.';
+    }
+
+    if (!state?.value) {
+        newErrors.state = 'State is required.';
+    }
+
+    if (!city?.value) {
+        newErrors.city = 'City is required.';
+    }
+
+    if (!locationLink.trim()) {
+        newErrors.locationLink =
+            'Location Link is required.';
+    } else if (!isValidLocationUrl(locationLink)) {
+        newErrors.locationLink =
+            'Please enter a valid URL.';
+    }
+
+    if (!address.trim()) {
+        newErrors.address = 'Address is required.';
+    }
+
+    if (!price.trim()) {
+        newErrors.price =
+            'Price including GST is required.';
+    } else if (
+        !Number.isFinite(Number(price)) ||
+        Number(price) < 0
+    ) {
+        newErrors.price =
+            'Please enter a valid price.';
+    }
+
+    if (!vehicleMake?.value) {
+        newErrors.vehicleMake =
+            'Vehicle Make is required.';
+    }
+
+    if (!vehicleModel?.value) {
+        newErrors.vehicleModel =
+            'Vehicle Model is required.';
+    }
+
+    // =================================================
+    // BATTERY LEVEL VALIDATION
+    // =================================================
+
+    if (
+        !batteryLevel?.value &&
+        batteryLevel?.value !== '0'
+    ) {
+        newErrors.batteryLevel =
+            'Battery Level is required.';
+    }
+
+    // =================================================
+    // JUMP START VALIDATION
+    // =================================================
+
+    if (
+        !jumpStartRequired?.value &&
+        jumpStartRequired?.value !== '0'
+    ) {
+        newErrors.jumpStartRequired =
+            'Jump Start Required is required.';
+    }
+
+    // =================================================
+    // CANCELLATION VALIDATION
+    // =================================================
+
+    if (bookingStatus?.value === 'cancelled') {
+
+        if (!cancellationRemarks.trim()) {
+            newErrors.cancellationRemarks =
+                'Cancellation Remarks is required.';
         }
-        if (!locationLink.trim()) {
-            newErrors.locationLink = 'Location Link is required.';
-        } else if (!isValidLocationUrl(locationLink)) {
-            newErrors.locationLink = 'Please enter a valid URL.';
-        }
-        if (!address.trim()) {
-            newErrors.address = 'Address is required.';
-        }
-        if (!price.trim()) {
-            newErrors.price = 'Price including GST is required.';
-        } else if (!Number.isFinite(Number(price)) || Number(price) < 0) {
-            newErrors.price = 'Please enter a valid price.';
-        }
-        if (!vehicleMake?.value) {
-            newErrors.vehicleMake = 'Vehicle Make is required.';
-        }
-        if (!vehicleModel?.value) {
-            newErrors.vehicleModel = 'Vehicle Model is required.';
-        }
-        if (!batteryLevel?.value) {
-            newErrors.batteryLevel = 'Battery Level is required.';
-        }
-        if (!jumpStartRequired?.value) {
-            newErrors.jumpStartRequired =
-                'Jump Start Required is required.';
-        }
+
+    }
+
+    // =================================================
+    // NON-CANCELLED BOOKING VALIDATION
+    // =================================================
+
+    if (bookingStatus?.value !== 'cancelled') {
+
         if (!paymentMode?.value) {
-            newErrors.paymentMode = 'Mode of Payment is required.';
+            newErrors.paymentMode =
+                'Mode of Payment is required.';
         }
+
+        // Payment proof: new OR existing uploaded file
+        if (
+            paymentMode?.value === 'online' &&
+            paymentProof.length === 0 &&
+            existingPaymentProof.length === 0
+        ) {
+            newErrors.paymentProof =
+                'Payment Proof is required for Online payment.';
+        }
+
         if (!String(bookingCompletedBy || '').trim()) {
             newErrors.bookingCompletedBy =
                 'Booking Completed By is required.';
         }
-        if (isCompletingNow && !bookingVan) {
-            newErrors.bookingVan = 'Please select a Van.';
+
+        // =================================================
+        // SERVICE TERMS AND CONDITIONS
+        // =================================================
+
+        if (
+            showServiceTnC &&
+            serviceTnC.length === 0 &&
+            existingServiceTnC.length === 0
+        ) {
+            newErrors.serviceTnC =
+                'Service Terms & Conditions is required.';
         }
-        if (String(paymentMode?.value || '').toLowerCase() === 'online' && paymentProof.length === 0 && existingPaymentProof.length === 0) {
-            newErrors.paymentProof = 'Payment Proof is required for Online payment.';
+
+    }
+
+    // =================================================
+    // COMPLETED BOOKING DATE AND TIME
+    // STATUS = PU
+    // =================================================
+
+    if (isCompletingNow) {
+
+        if (!bookingCompletedDate) {
+            newErrors.bookingCompletedDate =
+                'Booking Completed Date is required.';
         }
-        if (isCompletingNow) {
-            if (!bookingCompletedDate) {
-                newErrors.bookingCompletedDate = 'Booking Completed Date is required.';
-            }
-            if (!bookingCompletedTime.trim()) {
-                newErrors.bookingCompletedTime = 'Booking Completed Time is required.';
-            } else if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(bookingCompletedTime)) {
-                newErrors.bookingCompletedTime = 'Please enter a valid time in HH:MM format.';
-            }
+
+        if (!bookingCompletedTime.trim()) {
+            newErrors.bookingCompletedTime =
+                'Booking Completed Time is required.';
+        } else if (
+            !/^([01]\d|2[0-3]):([0-5]\d)$/.test(
+                bookingCompletedTime
+            )
+        ) {
+            newErrors.bookingCompletedTime =
+                'Please enter a valid time in HH:MM format.';
         }
-        if (serviceTnC.length === 0 && existingServiceTnC.length === 0) {
-            newErrors.serviceTnC = 'Service T&C is required.';
+
+        // =================================================
+        // VAN VALIDATION
+        // =================================================
+
+        if (showVanField && !bookingVan) {
+            newErrors.bookingVan =
+                'Please select a Van.';
         }
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+};
+
 
     const handleSubmit = (e) => {
         e.preventDefault();
